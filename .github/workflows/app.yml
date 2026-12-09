@@ -1,0 +1,49 @@
+name: App bauen
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Schriften holen
+        run: |
+          mkdir -p app/src/main/assets/fonts
+          cd app/src/main/assets/fonts
+          B=https://raw.githubusercontent.com/google/fonts/main/ofl
+          for f in poppins/Poppins-Regular.ttf poppins/Poppins-Medium.ttf poppins/Poppins-Bold.ttf comicrelief/ComicRelief-Regular.ttf comicrelief/ComicRelief-Bold.ttf; do
+            curl -fsSL "$B/$f" -o "$(basename $f)" || echo "fehlt: $f"
+          done
+      - name: Bauen
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace --no-daemon 2>&1 | tee build.log
+          cp app/build/outputs/apk/debug/app-debug.apk AIKI-V14.apk
+      - name: Veroeffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v14-${{ github.run_number }}
+          name: AIKI V14 (Build ${{ github.run_number }})
+          make_latest: true
+          files: AIKI-V14.apk
+      - name: Fehler melden
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { echo '```'; tail -c 60000 build.log 2>/dev/null || echo "kein Log"; echo '```'; } > fehler.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Build ${{ github.run_number }} fehlgeschlagen" --body-file fehler.md
