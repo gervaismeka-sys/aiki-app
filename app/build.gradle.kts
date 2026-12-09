@@ -1,3 +1,6 @@
+import java.io.File
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("com.chaquo.python")
@@ -28,7 +31,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.11.0")
 }
 
-// Verspielte Schriften (OFL) beim Bauen aus dem Google-Fonts-Archiv holen.
+// Runde Schriften (OFL) beim Bauen aus dem Google-Fonts-Archiv holen.
 val holeSchriften by tasks.registering {
     doLast {
         val dir = file("src/main/assets/fonts")
@@ -44,12 +47,11 @@ val holeSchriften by tasks.registering {
             val target = File(dir, name)
             if (target.exists() && target.length() > 1000) continue
             try {
-                java.net.URI(base + path).toURL().openStream().use { input ->
-                    target.outputStream().use { input.copyTo(it) }
-                }
-                println("Schrift geladen: $name (${target.length()} Bytes)")
+                val bytes: ByteArray = URI(base + path).toURL().readBytes()
+                target.writeBytes(bytes)
+                println("Schrift geladen: " + name + " (" + bytes.size + " Bytes)")
             } catch (e: Exception) {
-                println("Schrift fehlt: $name (${e.message})")
+                println("Schrift fehlt: " + name + " (" + e.message + ")")
                 target.delete()
             }
         }

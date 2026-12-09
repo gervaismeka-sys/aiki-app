@@ -19,6 +19,7 @@
   const storedPin = () => { try { return localStorage.getItem(PIN_KEY); } catch (e) { return null; } };
   const savePin = h => { try { localStorage.setItem(PIN_KEY, h); return true; } catch (e) { return false; } };
 
+  const icon = svg => { const s = mk('span', 'kh-emo'); s.innerHTML = svg; s.setAttribute('aria-hidden', 'true'); return s; };
   async function enter(roleName, key) {
     $('role').value = roleName;
     $('token').value = key;
@@ -30,12 +31,12 @@
   const mascot = mk('div', 'kh-mascot');
   mascot.innerHTML = '<svg viewBox="0 0 120 120" width="118" height="118" aria-hidden="true"><line x1="60" y1="18" x2="60" y2="4" stroke="#1E2A4A" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="5" r="6" fill="#FF8787"/><circle cx="60" cy="66" r="48" fill="#FFD43B"/><path d="M14 74a48 48 0 0 0 92 0" fill="#FAB005" opacity=".5"/><circle cx="43" cy="60" r="7" fill="#1E2A4A"/><circle cx="77" cy="60" r="7" fill="#1E2A4A"/><circle cx="45" cy="58" r="2.4" fill="#fff"/><circle cx="79" cy="58" r="2.4" fill="#fff"/><path d="M42 80q18 16 36 0" fill="none" stroke="#1E2A4A" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="78" r="7" fill="#FF8787" opacity=".6"/><circle cx="90" cy="78" r="7" fill="#FF8787" opacity=".6"/></svg>';
   const hello = mk('div', 'kh-hello', 'Hallo!');
-  const title = mk('h1', null, 'Wer rechnet heute?');
+  const title = mk('h1', null, 'Wer ist heute dabei?');
   const choices = mk('div', 'kh-choices');
   const studentBtn = button('kh-card kh-student', () => showStudents());
-  studentBtn.append(mk('span', 'kh-emo', '✏️'), mk('b', null, 'Ich bin Schüler:in'), mk('small', null, 'Namen antippen und los'));
+  studentBtn.append(icon('<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#1E2A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>'), mk('b', null, 'Ich bin Schüler:in'), mk('small', null, 'Namen antippen und loslegen'));
   const teacherBtn = button('kh-card kh-teacher', () => showPin());
-  teacherBtn.append(mk('span', 'kh-emo', '🍎'), mk('b', null, 'Ich bin Lehrkraft'), mk('small', null, 'mit deiner PIN'));
+  teacherBtn.append(icon('<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#3B5BDB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>'), mk('b', null, 'Ich bin Lehrkraft'), mk('small', null, 'mit deiner PIN'));
   choices.append(studentBtn, teacherBtn);
   const panel = mk('div'); panel.id = 'kPanel'; panel.setAttribute('aria-live', 'polite');
   const foot = mk('p', 'kh-foot', 'Offline-Testversion · bitte nur Beispieldaten');
@@ -123,6 +124,6 @@
     };
     row.append(el('strong', alias + ' '), tryIt);
     $('credentials').append(row);
-    if (!$('kAddHint')) { const h = mk('p', null, '✅ Schüler können sich jetzt auf der Startseite mit ihrem Namen anmelden, sobald der Termin läuft.'); h.id = 'kAddHint'; $('credentials').after(h); }
+    if (!$('kAddHint')) { const h = mk('p', null, 'Schüler können sich jetzt auf der Startseite mit ihrem Namen anmelden, sobald der Termin läuft.'); h.id = 'kAddHint'; $('credentials').after(h); }
   };
 })();

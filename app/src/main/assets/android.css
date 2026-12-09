@@ -4,11 +4,11 @@
 @font-face{font-family:"Andika";src:url("/fonts/Andika-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"Andika";src:url("/fonts/Andika-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
 
-html body{background-color:#FFF7EC!important;background-image:radial-gradient(#FFD43B55 2.5px,transparent 3px),radial-gradient(#91A7FF44 2.5px,transparent 3px)!important;background-size:46px 46px,46px 46px!important;background-position:0 0,23px 23px!important;background-attachment:fixed}
+html body{background-color:#FFF7EC!important;background-image:radial-gradient(#E7DCCB 1.6px,transparent 2px),radial-gradient(#E7DCCB 1.6px,transparent 2px)!important;background-size:46px 46px,46px 46px!important;background-position:0 0,23px 23px!important;background-attachment:fixed}
 body header{background:transparent!important}
-body header b{font-size:0!important;letter-spacing:0}
-body header b::after{content:"AIKI";font-size:26px;font-weight:700;color:#3B5BDB;letter-spacing:.06em}
-body header b::before{content:"";display:inline-block;width:26px;height:26px;border-radius:50%;background:#FFD43B;box-shadow:inset 0 -3px 0 #E0A800;vertical-align:-5px;margin-right:8px}
+body header b{display:inline-flex;align-items:center;gap:10px;font-size:22px!important;font-weight:700;color:#1E2A4A!important;letter-spacing:.03em}
+body header b::before{content:"+";display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:14px;background:#3B5BDB;color:#fff;font-size:30px;font-weight:600;box-shadow:0 4px 0 #2B44A8}
+body header .muted{display:block!important;font-size:14px;margin-left:50px;margin-top:-6px}
 #loginTech,#androidIntro,#teacherAccess,#teacherPinBox{display:none!important}
 #demo,#externalConsent,#voiceStart,#voiceStop,#teacherJoin,#readFinal,#aiHint,#cameraSettings8,.v7camera,#cameraTeacher8,#cameraTeacherWrap8{display:none!important}
 #prompt{overflow-wrap:anywhere}
@@ -17,13 +17,13 @@ body header b::before{content:"";display:inline-block;width:26px;height:26px;bor
 body #login{background:transparent!important;box-shadow:none!important;padding:0!important;max-width:560px!important;margin:10px auto!important}
 #login>*:not(#kHome){display:none!important}
 #kHome{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-.kh-mascot{width:118px;height:118px;animation:khfloat 3s ease-in-out infinite}
+.kh-mascot{display:none}
 @keyframes khfloat{50%{transform:translateY(-8px) rotate(-3deg)}}
-.kh-hello{font-family:"Caveat","Comic Relief",cursive;font-size:44px;font-weight:700;color:#C2410C;line-height:1;margin-top:-4px}
+.kh-hello{margin-top:18px!important;font-family:"Caveat","Comic Relief",cursive;font-size:44px;font-weight:700;color:#C2410C;line-height:1;margin-top:-4px}
 #kHome h1{font-size:34px!important;margin:0;line-height:1.1}
 .kh-choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;margin-top:6px}
 body button.kh-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;border-radius:30px!important;padding:16px!important;font-weight:400;white-space:normal;text-align:center}
-.kh-card .kh-emo{font-size:52px;line-height:1}
+.kh-card .kh-emo{width:58px;height:58px;border-radius:18px;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center}
 .kh-card b{font-size:21px;font-weight:700}
 .kh-card small{font-size:15px;opacity:.85;color:inherit!important}
 body button.kh-student{background:#FFD43B!important;color:#1E2A4A!important;border-color:#FFD43B!important;box-shadow:0 7px 0 #E0A800!important}
@@ -51,12 +51,36 @@ body button.kh-key.kh-del{background:#FFEDD5!important;color:#8A2E08!important;b
 /* Lehreransicht: bunter */
 body #teacher>.card:has(#start){background:#3B5BDB!important;color:#fff!important;box-shadow:0 6px 0 #2B44A8!important}
 body #teacher>.card:has(#start) h1,body #teacher>.card:has(#start) small,body #teacher>.card:has(#start) .muted{color:#fff!important}
-body #teacher>.card:has(#start) h1::before{content:"📚 "}
 body #teacher h2{font-size:24px}
-body #teacher .card h2::before{content:"🧒 "}
 body #teacher #students>article{border-top:8px solid #FFD43B!important}
 body #teacher #students>article:nth-child(3n+2){border-top-color:#91A7FF!important}
 body #teacher #students>article:nth-child(3n){border-top-color:#86D69A!important}
 #kAddHint{font-family:"Andika","Poppins",sans-serif;background:#DCFCE7;border-radius:18px;padding:10px 14px;margin:10px 0 0}
 @media(max-width:700px){input,select,textarea{font-size:16px;max-width:100%}#credentials .note{overflow-wrap:anywhere}.kh-choices{gap:10px}body button.kh-card{min-height:150px}.kh-card b{font-size:18px}#kHome h1{font-size:28px!important}}
 @media (prefers-reduced-motion:reduce){.kh-mascot{animation:none}}
+
+/* Querformat (Handy quer, Tablet): Blatt so groß wie möglich */
+@media (orientation:landscape) and (max-height:560px){
+  body header{padding:4px 12px!important;min-height:0!important}
+  body header .muted{display:none!important}
+  body header b::before{width:30px;height:30px;font-size:22px;border-radius:10px}
+  body #student>.card:first-child{padding:8px 16px!important}
+  body #sname{font-size:20px!important}
+  body #prompt{font-size:19px!important;padding:10px 14px!important}
+  #student .split{display:grid!important;grid-template-columns:minmax(0,1fr) 260px!important}
+  #student .v8sheet-scroll{height:calc(100dvh - 150px)!important}
+  body.k14-big #inkpanel{padding:6px 8px 74px}
+  body.k14-big #inkpanel .inktoolbar{bottom:6px;padding:4px 8px}
+  .k14-bigbar{margin-bottom:6px}
+  .k14-start{padding:12px 16px}
+  .k14-hero-main{padding:16px 20px}
+  .k14-hero-main h1{font-size:24px!important;margin:2px 0 8px}
+  .k14-hello{font-size:26px}
+  .kh-hello{margin-top:4px!important;font-size:34px}
+  #kHome{gap:8px}
+  .kh-choices{max-width:560px}
+  body button.kh-card{min-height:120px}
+}
+@media (orientation:landscape) and (min-height:561px){
+  #student .v8sheet-scroll{height:calc(100dvh - 230px)!important}
+}
