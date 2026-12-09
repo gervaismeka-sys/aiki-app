@@ -1,0 +1,9 @@
+/* AIKI V14 – Android-Testversion (offline). Ergänzt v14.css. */
+#androidIntro{border-radius:18px;padding:10px 14px;background:#DBE4FF;color:#1E2A4A;margin:0 0 14px}
+#teacherAccess{margin:0 0 12px;width:100%}
+#teacherPinBox{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+#loginTech{display:none!important}
+/* Offline nicht verfügbar: Demo, externe KI, Sprache, Kamera/Videoanruf, Lehrer zuschalten */
+#demo,#externalConsent,#voiceStart,#voiceStop,#teacherJoin,#readFinal,#aiHint,#cameraSettings8,.v7camera,#cameraTeacher8,#cameraTeacherWrap8{display:none!important}
+#prompt{overflow-wrap:anywhere}
+@media(max-width:700px){input,select,textarea{font-size:16px;max-width:100%}#credentials .note{overflow-wrap:anywhere}}

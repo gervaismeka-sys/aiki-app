@@ -1,0 +1,210 @@
+/* AIKI V14 – verspielte, runde Oberfläche (Vorlage: Design-Entwurf „AIKI Lernraum – Schüleransicht“).
+   Schriften liegen lokal unter /fonts (offline, keine Google-Verbindung).
+   Rund/verspielt: Poppins (OFL). Handschrift: Comic Relief (OFL).
+   Optional bessere Schriften (Fredoka, Caveat, Andika): siehe android/SCHRIFTEN.md –
+   werden automatisch genutzt, sobald ihre @font-face-Regeln unten ergänzt sind. */
+
+@font-face{font-family:"Poppins";src:url("/fonts/Poppins-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Poppins";src:url("/fonts/Poppins-Medium.ttf") format("truetype");font-weight:500 600;font-display:swap}
+@font-face{font-family:"Poppins";src:url("/fonts/Poppins-Bold.ttf") format("truetype");font-weight:700 800;font-display:swap}
+@font-face{font-family:"Comic Relief";src:url("/fonts/ComicRelief-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Comic Relief";src:url("/fonts/ComicRelief-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+/* OPTIONALE-SCHRIFTEN (wird von android/schriften_holen.py ergänzt) */
+
+:root{
+  --k-ink:#1E2A4A; --k-muted:#5C6680; --k-bg:#FFF7EC; --k-paper:#FFFFFF; --k-line:#E7DCCB; --k-soft:#F6F1E9;
+  --k-blue:#3B5BDB; --k-blue-d:#2B44A8; --k-blue-l:#DBE4FF; --k-blue-xl:#EEF2FF;
+  --k-yellow:#FFD43B; --k-yellow-d:#E0A800;
+  --k-green:#237032; --k-green-d:#174D22; --k-green-l:#DCFCE7; --k-green-b:#86D69A;
+  --k-orange:#C2410C; --k-orange-d:#8A2E08; --k-orange-l:#FFEDD5; --k-orange-b:#F8B98A;
+  --k-purple:#6741D9; --k-purple-d:#4B2FA6; --k-purple-l:#F3F0FF; --k-purple-b:#D9CCF7;
+  --k-round:"Fredoka","Poppins",system-ui,sans-serif;
+  --k-clear:"Andika","Poppins",system-ui,sans-serif;
+  --k-hand:"Caveat","Comic Relief","Comic Sans MS",cursive;
+  /* alte Variablen auf die neuen Farben umlenken */
+  --ink:var(--k-ink); --gold:var(--k-blue); --muted:var(--k-muted); --line:var(--k-line); --paper:var(--k-paper); --bg:var(--k-bg);
+  --success:var(--k-green); --success-bg:var(--k-green-l); --hint:var(--k-orange); --hint-bg:var(--k-orange-l);
+}
+
+html body{background:var(--k-bg)!important;color:var(--k-ink);font-family:var(--k-round)!important;font-size:17px;line-height:1.45}
+body *{font-family:inherit}
+body header{background:var(--k-bg)!important;border:none!important;padding:14px 22px!important;box-shadow:none!important}
+body header b{font-family:var(--k-round);font-weight:700;font-size:21px;letter-spacing:.04em;color:var(--k-blue)!important}
+body h1,body h2,body h3{font-family:var(--k-round);font-weight:700;color:var(--k-ink);letter-spacing:0}
+body small,body .muted,body label{color:var(--k-muted)}
+
+/* Karten: rund, weich, „Papier“-Schatten statt Rahmen */
+body .card,body .method-card,body .v8extras,body .v7camera,body .method-model{
+  background:var(--k-paper)!important;border:none!important;border-radius:28px!important;box-shadow:0 5px 0 #F0E4D2!important}
+body .card{padding:20px 22px!important}
+body .note{border:none!important;border-radius:20px!important;background:var(--k-soft)!important;color:var(--k-ink)!important;padding:12px 16px!important}
+
+/* Knöpfe: dick, rund, zum Drücken */
+body button{
+  font-family:var(--k-round)!important;font-weight:600;font-size:17px;border-radius:999px!important;min-height:48px;padding:0 22px;
+  background:var(--k-blue);color:#fff;border:3px solid var(--k-blue)!important;box-shadow:0 5px 0 var(--k-blue-d);
+  transition:transform .08s ease,box-shadow .08s ease;cursor:pointer}
+body button:hover:not(:disabled){filter:brightness(1.04);text-decoration:none!important}
+body button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--k-blue-d)}
+body button.alt{background:var(--k-paper)!important;color:var(--k-ink)!important;border-color:var(--k-paper)!important;box-shadow:0 5px 0 var(--k-line)!important}
+body button.alt:active:not(:disabled){box-shadow:0 1px 0 var(--k-line)!important}
+body button[aria-pressed="true"]{background:var(--k-blue-xl)!important;color:var(--k-blue-d)!important;border-color:var(--k-blue)!important;box-shadow:0 5px 0 #B7C6FB!important}
+body button:disabled{background:#EFE9DF!important;color:#7A8296!important;border-color:#EFE9DF!important;box-shadow:none!important;cursor:not-allowed}
+body button:focus-visible,body input:focus-visible,body textarea:focus-visible,body select:focus-visible,body summary:focus-visible{outline:3px solid #91A7FF!important;outline-offset:3px}
+
+body input,body textarea,body select{
+  font-family:var(--k-clear)!important;font-size:19px!important;border:3px solid #D9CDBA!important;border-radius:22px!important;
+  background:#fff!important;color:var(--k-ink)!important;min-height:52px;padding:8px 18px!important;box-sizing:border-box}
+body textarea{border-radius:22px!important}
+body input[type=checkbox]{min-height:0!important;width:26px!important;height:26px!important;padding:0!important;border-radius:8px!important;accent-color:var(--k-blue)}
+
+body .pill{font-family:var(--k-round);font-weight:500;border-radius:999px!important;padding:6px 14px!important;background:var(--k-blue-l)!important;color:var(--k-blue-d)!important;font-size:15px!important}
+body .ok,body .state-correct{background:var(--k-green-l)!important;color:#166534!important;border-color:var(--k-green-b)!important}
+body .alert,body .state-hint,body .state-unknown{background:var(--k-orange-l)!important;color:#9A3412!important;border-color:var(--k-orange-b)!important}
+
+/* Login */
+body #login{max-width:520px!important;margin:40px auto!important;border-radius:32px!important;padding:28px 30px!important}
+body #login h1,body #login h2{font-size:32px}
+body #enter{width:100%;min-height:58px;font-size:20px;background:var(--k-yellow)!important;color:var(--k-ink)!important;border-color:var(--k-yellow)!important;box-shadow:0 5px 0 var(--k-yellow-d)!important}
+
+/* ---------- Schüleransicht ---------- */
+body #student{max-width:1240px;margin:0 auto}
+body #student>.card:first-child{background:var(--k-blue)!important;color:#fff;box-shadow:0 6px 0 var(--k-blue-d)!important;position:relative;overflow:hidden;padding:18px 26px!important}
+body #student>.card:first-child::after{content:"";position:absolute;right:-50px;top:-60px;width:220px;height:220px;border-radius:50%;background:#4C6EF5;pointer-events:none}
+body #student>.card:first-child *{position:relative;z-index:1}
+body #sname{color:#fff!important;font-size:30px!important;margin:0}
+body #sname::before{content:"Hallo ";font-family:var(--k-hand);font-weight:700}
+body #sname::after{content:"!";font-family:var(--k-hand);font-weight:700}
+body #sgoal,body #stime,body #scount{color:#fff!important;opacity:.95;font-size:16px}
+body #student>.card:first-child .pill{background:#fff!important;color:var(--k-blue-d)!important}
+
+body #prompt{font-family:var(--k-clear)!important;font-size:28px!important;line-height:1.3;background:#fff!important;border:none!important;border-radius:26px!important;padding:18px 24px!important;box-shadow:0 5px 0 #F0E4D2!important;color:var(--k-ink)!important}
+body #workcard{background:transparent!important;box-shadow:none!important;padding:0!important}
+body #options{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+body #options button{background:#fff!important;color:var(--k-ink)!important;border-color:#fff!important;box-shadow:0 5px 0 var(--k-line)!important;font-family:var(--k-clear)!important;font-size:20px;min-height:56px}
+
+body .inktoolbar{gap:10px!important;flex-wrap:wrap;align-items:center;margin:12px 0!important}
+body .inktoolbar .tool-icon{font-size:18px}
+body .v8sheet-scroll{border:none!important;border-radius:28px!important;box-shadow:0 5px 0 #F0E4D2!important;background:#fff!important}
+body .paperwrap{background-color:#fff;background-image:linear-gradient(#E3EAF7 1px,transparent 1px),linear-gradient(90deg,#E3EAF7 1px,transparent 1px);background-size:3.4% 2.72%;position:relative}
+body .v8answer{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px!important}
+body #answer{flex:1;min-width:180px;font-size:22px!important;min-height:58px;border-radius:29px!important}
+body #submit{min-height:60px;font-size:21px;padding:0 30px}
+body #request{background:#fff!important;color:var(--k-blue)!important;border-color:var(--k-blue)!important;box-shadow:0 5px 0 #B7C6FB!important}
+body #voiceStart{background:var(--k-yellow)!important;color:var(--k-ink)!important;border-color:var(--k-yellow)!important;box-shadow:0 5px 0 var(--k-yellow-d)!important}
+body #feedback{font-size:18px}
+body .paperhint{font-family:var(--k-hand);font-size:19px!important;color:var(--k-muted)!important}
+
+/* Lernweg (Plan) als Fortschrittsleiste */
+body .v8planstrip{background:#fff!important;border-radius:24px!important;padding:14px 16px!important;box-shadow:0 5px 0 #F0E4D2;font-size:15px!important}
+body .v8planstrip .current{color:var(--k-blue-d)!important}
+
+/* Spickzettel / Methodenkarten */
+body #methodPanel{border-radius:28px!important}
+body .method-card{border-radius:22px!important;box-shadow:none!important;background:var(--k-soft)!important;margin:8px 0!important;padding:4px 6px!important}
+body .method-card[open]{background:var(--k-blue-l)!important}
+body .method-card summary{font-weight:600;font-size:17px;min-height:48px;padding:6px 10px!important}
+body .method-body{font-family:var(--k-clear);font-size:17px;padding:4px 10px 10px}
+
+/* Fähigkeiten-Liste */
+body #skills p,body #skills li{border-radius:16px}
+
+/* Lehreransicht: nur runder und freundlicher, gleiche Farben */
+body #teacher .card{border-radius:26px!important}
+
+/* ---------- V14-Bausteine (v14.js) ---------- */
+.k14-hand{font-family:var(--k-hand)}
+.k14-start{position:fixed;inset:0;z-index:60;background:var(--k-bg);overflow:auto;padding:24px 28px;box-sizing:border-box}
+.k14-start .k14-wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.k14-hero{display:flex;gap:20px;flex-wrap:wrap}
+.k14-hero-main{flex:1 1 520px;background:var(--k-blue);color:#fff;border-radius:32px;padding:26px 30px;position:relative;overflow:hidden;box-shadow:0 6px 0 var(--k-blue-d)}
+.k14-hero-main::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:#4C6EF5}
+.k14-hero-main>*{position:relative;z-index:1}
+.k14-hello{font-family:var(--k-hand);font-size:34px;font-weight:700}
+.k14-hero-main h1{color:#fff!important;font-size:34px!important;line-height:1.15;margin:6px 0 16px}
+body .k14-go{background:var(--k-yellow)!important;color:var(--k-ink)!important;border-color:var(--k-yellow)!important;box-shadow:0 5px 0 var(--k-yellow-d)!important;min-height:60px;font-size:21px;padding:0 32px}
+.k14-way{flex:0 1 330px;background:#fff;border-radius:32px;padding:20px;box-shadow:0 6px 0 #F0E4D2;display:flex;flex-direction:column;gap:8px}
+.k14-step{display:flex;align-items:center;gap:12px;border-radius:18px;padding:8px 10px}
+.k14-step.cur{background:var(--k-blue-xl)}
+.k14-dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;background:#EFE6D8;color:var(--k-muted)}
+.k14-step.done .k14-dot{background:var(--k-green);color:#fff}
+.k14-step.cur .k14-dot{background:var(--k-blue);color:#fff}
+.k14-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+body button.k14-tile{box-sizing:border-box;cursor:pointer;border-radius:26px!important;padding:14px 16px!important;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;box-shadow:0 5px 0 rgba(30,42,74,.12)!important;border:3px solid transparent!important;color:var(--k-ink)!important;font-family:var(--k-round)!important;font-weight:400;min-height:0;transition:transform .12s}
+body button.k14-tile *{color:var(--k-ink)}
+body button.k14-tile:hover{transform:translateY(-3px)}
+body button.k14-tile:active{transform:translateY(2px)}
+body button.k14-tile[aria-expanded="true"]{border-color:var(--k-ink)!important}
+body button.k14-tile:focus-visible{outline:3px solid #91A7FF;outline-offset:3px}
+.k14-tile-sym{color:#3B5BDB!important;width:40px;height:40px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--k-clear);font-weight:700;font-size:19px}
+.k14-tile-name{font-size:18px;font-weight:600;line-height:1.15}
+.k14-tile-info{font-size:14px;color:#3D4766}
+.k14-tile-more{font-family:var(--k-clear);font-size:16px;line-height:1.35;background:rgba(255,255,255,.75);border-radius:14px;padding:8px 10px}
+
+/* Rückmeldungs-Blase */
+.k14-bubble-back{position:fixed;inset:0;z-index:70;background:rgba(30,42,74,.25);display:flex;align-items:flex-end;justify-content:center;padding:24px;box-sizing:border-box}
+.k14-bubble{max-width:680px;width:100%;border-radius:28px;padding:18px 20px 18px 24px;border:3px solid;display:flex;align-items:center;gap:16px;flex-wrap:wrap;animation:k14pop .25s ease-out;box-shadow:0 8px 0 rgba(30,42,74,.12)}
+.k14-bubble.ok{background:var(--k-green-l);border-color:var(--k-green-b)}
+.k14-bubble.hint{background:var(--k-orange-l);border-color:var(--k-orange-b)}
+.k14-bubble-title{font-family:var(--k-hand);font-size:36px;font-weight:700}
+.k14-bubble.ok .k14-bubble-title{color:#166534}
+.k14-bubble.hint .k14-bubble-title{color:#9A3412}
+.k14-bubble-text{flex:1 1 260px;font-size:19px}
+body .k14-bubble.ok button{background:var(--k-green)!important;border-color:var(--k-green)!important;box-shadow:0 5px 0 var(--k-green-d)!important}
+body .k14-bubble.hint button{background:var(--k-orange)!important;border-color:var(--k-orange)!important;box-shadow:0 5px 0 var(--k-orange-d)!important}
+.k14-check{width:46px;height:46px}
+.k14-check path{stroke-dasharray:40;stroke-dashoffset:40;animation:k14draw .5s .1s ease-out forwards}
+@keyframes k14pop{from{transform:translateY(20px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes k14draw{to{stroke-dashoffset:0}}
+.k14-shake{animation:k14shake .35s}
+@keyframes k14shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.k14-bubble,.k14-check path,.k14-shake{animation:none!important;stroke-dashoffset:0}}
+
+/* Kleine Leiste über dem Blatt */
+.k14-sheetbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+body .k14-sheetbar button{min-height:46px;font-size:16px;padding:0 18px}
+body .k14-notes-btn{background:var(--k-purple-l)!important;color:var(--k-purple-d)!important;border-color:var(--k-purple)!important;box-shadow:0 5px 0 var(--k-purple-b)!important}
+body .k14-notes-btn[aria-pressed="false"]{background:#fff!important;border-color:var(--k-line)!important;color:var(--k-ink)!important;box-shadow:0 5px 0 var(--k-line)!important}
+
+/* AIKI-Notizen-Ebene */
+.k14-notes{position:absolute;inset:0;pointer-events:none;z-index:4}
+.k14-notes svg{position:absolute;inset:0;width:100%;height:100%}
+.k14-note-text{position:absolute;font-family:var(--k-hand);font-weight:700;color:var(--k-purple);line-height:1.1;font-size:clamp(13px,2.4cqw,30px)}
+.k14-badge{display:inline-block;background:var(--k-purple);color:#fff;border-radius:10px;padding:1px 8px;font-family:var(--k-round);font-weight:600;font-size:11px;margin-right:6px;vertical-align:middle}
+.paperwrap{container-type:inline-size}
+
+/* Blatt groß */
+body.k14-big #inkpanel{position:fixed;inset:0;z-index:50;background:var(--k-bg);padding:10px 12px 92px;box-sizing:border-box;display:flex;flex-direction:column;margin:0}
+body.k14-big .k14-bigbar{display:flex}
+body.k14-big #inkpanel .inktoolbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:55;background:#fff;border-radius:40px;padding:8px 10px;box-shadow:0 5px 0 var(--k-line),0 0 0 3px #F0E4D2;margin:0!important;flex-wrap:nowrap;max-width:calc(100vw - 24px);overflow-x:auto}
+body.k14-big #inkpanel .v8sheet-scroll{flex:1;height:auto!important;min-height:0}
+body.k14-big #inkpanel .v8answer,body.k14-big #inkpanel #paperstatus{display:none!important}
+body.k14-big .k14-sheetbar{display:none}
+.k14-bigbar{display:none;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.k14-bigtask{background:var(--k-blue-l);border-radius:24px;padding:8px 18px;font-family:var(--k-clear);font-size:20px;min-height:32px;display:flex;align-items:center;flex:0 1 auto;max-width:60vw}
+body .k14-help-btn{background:var(--k-yellow)!important;color:var(--k-ink)!important;border-color:var(--k-yellow)!important;box-shadow:0 5px 0 var(--k-yellow-d)!important}
+.k14-drawer{position:fixed;top:10px;right:10px;bottom:10px;width:min(380px,calc(100vw - 20px));z-index:58;background:#fff;border-radius:28px;box-shadow:-8px 0 0 rgba(30,42,74,.08),0 5px 0 #F0E4D2;padding:18px;box-sizing:border-box;overflow:auto;display:none;flex-direction:column;gap:12px}
+body.k14-help .k14-drawer{display:flex}
+.k14-drawer-head{display:flex;align-items:center;justify-content:space-between}
+.k14-drawer #methodPanel{box-shadow:none!important;padding:0!important}
+
+/* Handy */
+@media (max-width:700px){
+  html body{font-size:16px}
+  body header{padding:10px 12px!important}
+  body #student>.card:first-child{padding:14px 18px!important}
+  body #sname{font-size:24px!important}
+  body #prompt{font-size:23px!important;padding:14px 16px!important}
+  body button{padding:0 16px;font-size:16px}
+  .k14-start{padding:16px}
+  .k14-hero-main h1{font-size:26px!important}
+  .k14-tiles{grid-template-columns:1fr 1fr;gap:12px}
+  body.k14-big #inkpanel{padding:8px 8px 86px}
+}
+
+/* Feinschliff nach Bildschirmprüfung */
+body #voiceStart:disabled{background:#EFE9DF!important;border-color:#EFE9DF!important;box-shadow:none!important;color:#7A8296!important}
+.k14-tile-name{overflow-wrap:anywhere;hyphens:auto}
+body.k14-big #inkpanel .inktoolbar .v8talktools{display:none!important}
+body.k14-big #inkpanel .inktoolbar>*{flex-shrink:0;white-space:nowrap}
+body.k14-big #inkpanel .inktoolbar button{min-height:50px}
