@@ -1,82 +1,128 @@
 'use strict';
-/* AIKI V14 – Android-Testversion (offline, ohne Server). Läuft nach room.html, v5.js und v14.js.
-   - Lehreransicht nur mit PIN (wird beim ersten Öffnen festgelegt, gespeichert als SHA-256 im Gerät).
-   - "Als Schüler testen" direkt aus den Zugängen der Lehrkraft. */
-const banner = el('p', 'AIKI · Android-Testversion · offline. Bitte nur mit Beispieldaten testen.', 'muted');
-banner.id = 'androidIntro';
-const access = el('button', 'Lehreransicht öffnen');
-access.id = 'teacherAccess';
-access.type = 'button';
-const pinBox = el('div');
-pinBox.id = 'teacherPinBox';
-pinBox.hidden = true;
-const login = $('login');
-login.querySelector('h1,h2')?.after(banner, access, pinBox);
+/* AIKI V14.1 – Android-Testversion (offline). Läuft nach room.html, v5.js und v14.js.
+   Startseite: Schüler tippen ihren Namen an, die Lehrkraft öffnet mit PIN. */
+(() => {
+  const PIN_KEY = 'aiki_lehrer_pin_v14';
+  const COLORS = ['#FF8787', '#4C6EF5', '#40C057', '#FAB005', '#BE4BDB', '#15AABF', '#FD7E14'];
+  const TILE = ['#FFE3E3', '#DBE4FF', '#D3F9D8', '#FFF3BF', '#F3D9FA', '#C5F6FA', '#FFE8CC'];
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const button = (cls, onclick) => { const b = mk('button', cls); b.type = 'button'; b.onclick = onclick; return b; };
 
-const PIN_KEY = 'aiki_lehrer_pin_v14';
-async function pinHash(pin) {
-  const data = new TextEncoder().encode('AIKI-V14|' + pin);
-  if (window.crypto?.subtle) {
-    const buf = await crypto.subtle.digest('SHA-256', data);
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  let h = 0; for (const b of data) h = (h * 31 + b) >>> 0; return 'x' + h.toString(16);
-}
-function storedPin() { try { return localStorage.getItem(PIN_KEY); } catch (e) { return null; } }
-function savePin(h) { try { localStorage.setItem(PIN_KEY, h); return true; } catch (e) { return false; } }
-
-async function openTeacher() {
-  $('role').value = 'teacher';
-  $('token').value = window.Mathelogik.teacherToken();
-  await $('enter').onclick();
-}
-
-access.onclick = () => {
-  const has = !!storedPin();
-  pinBox.replaceChildren();
-  const label = el('label', has ? 'Lehrer-PIN' : 'Neue Lehrer-PIN festlegen (4 bis 8 Ziffern)');
-  const pin = el('input'); pin.type = 'password'; pin.inputMode = 'numeric'; pin.autocomplete = 'off'; pin.maxLength = 8; pin.id = 'teacherPin';
-  label.htmlFor = 'teacherPin';
-  pinBox.append(label, pin);
-  let pin2 = null;
-  if (!has) {
-    const l2 = el('label', 'PIN wiederholen'); pin2 = el('input'); pin2.type = 'password'; pin2.inputMode = 'numeric'; pin2.maxLength = 8; pin2.id = 'teacherPin2'; l2.htmlFor = 'teacherPin2';
-    pinBox.append(l2, pin2);
-  }
-  const msg = el('p', '', 'muted'); msg.setAttribute('role', 'status');
-  const ok = el('button', has ? 'Öffnen' : 'PIN speichern und öffnen'); ok.type = 'button';
-  ok.onclick = async () => {
-    const v = pin.value.trim();
-    if (!/^\d{4,8}$/.test(v)) { msg.textContent = 'Bitte 4 bis 8 Ziffern eingeben.'; return; }
-    if (!has) {
-      if (v !== pin2.value.trim()) { msg.textContent = 'Die beiden PINs stimmen nicht überein.'; return; }
-      if (!savePin(await pinHash(v))) { msg.textContent = 'PIN konnte nicht gespeichert werden.'; return; }
-    } else if (await pinHash(v) !== storedPin()) {
-      msg.textContent = 'PIN falsch.'; pin.value = ''; return;
+  async function pinHash(pin) {
+    const data = new TextEncoder().encode('AIKI-V14|' + pin);
+    if (window.crypto?.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
     }
-    pinBox.hidden = true;
-    await openTeacher();
-  };
-  pinBox.append(ok, msg);
-  pinBox.hidden = false;
-  pin.focus();
-};
+    let h = 0; for (const b of data) h = (h * 31 + b) >>> 0; return 'x' + h.toString(16);
+  }
+  const storedPin = () => { try { return localStorage.getItem(PIN_KEY); } catch (e) { return null; } };
+  const savePin = h => { try { localStorage.setItem(PIN_KEY, h); return true; } catch (e) { return false; } };
 
-credential = function (alias, key) {
-  const row = el('p', null, 'note');
-  const tryIt = el('button', 'Als Schüler testen', 'alt');
-  tryIt.type = 'button';
-  tryIt.onclick = async () => {
-    if (busy) return;
-    clearInterval(timer);
-    if (polling) await polling;
-    show('teacher', false);
-    $('role').value = 'student';
+  async function enter(roleName, key) {
+    $('role').value = roleName;
     $('token').value = key;
     await $('enter').onclick();
-    if (!$('login').hidden) return;
-    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Startseite ---------- */
+  const home = mk('div'); home.id = 'kHome';
+  const mascot = mk('div', 'kh-mascot');
+  mascot.innerHTML = '<svg viewBox="0 0 120 120" width="118" height="118" aria-hidden="true"><line x1="60" y1="18" x2="60" y2="4" stroke="#1E2A4A" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="5" r="6" fill="#FF8787"/><circle cx="60" cy="66" r="48" fill="#FFD43B"/><path d="M14 74a48 48 0 0 0 92 0" fill="#FAB005" opacity=".5"/><circle cx="43" cy="60" r="7" fill="#1E2A4A"/><circle cx="77" cy="60" r="7" fill="#1E2A4A"/><circle cx="45" cy="58" r="2.4" fill="#fff"/><circle cx="79" cy="58" r="2.4" fill="#fff"/><path d="M42 80q18 16 36 0" fill="none" stroke="#1E2A4A" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="78" r="7" fill="#FF8787" opacity=".6"/><circle cx="90" cy="78" r="7" fill="#FF8787" opacity=".6"/></svg>';
+  const hello = mk('div', 'kh-hello', 'Hallo!');
+  const title = mk('h1', null, 'Wer rechnet heute?');
+  const choices = mk('div', 'kh-choices');
+  const studentBtn = button('kh-card kh-student', () => showStudents());
+  studentBtn.append(mk('span', 'kh-emo', '✏️'), mk('b', null, 'Ich bin Schüler:in'), mk('small', null, 'Namen antippen und los'));
+  const teacherBtn = button('kh-card kh-teacher', () => showPin());
+  teacherBtn.append(mk('span', 'kh-emo', '🍎'), mk('b', null, 'Ich bin Lehrkraft'), mk('small', null, 'mit deiner PIN'));
+  choices.append(studentBtn, teacherBtn);
+  const panel = mk('div'); panel.id = 'kPanel'; panel.setAttribute('aria-live', 'polite');
+  const foot = mk('p', 'kh-foot', 'Offline-Testversion · bitte nur Beispieldaten');
+  home.append(mascot, hello, title, choices, panel, foot);
+  $('login').prepend(home);
+
+  function pressed(which) {
+    studentBtn.setAttribute('aria-pressed', String(which === 'student'));
+    teacherBtn.setAttribute('aria-pressed', String(which === 'teacher'));
+  }
+
+  /* ---------- Schüler: Namen antippen ---------- */
+  function showStudents() {
+    pressed('student');
+    panel.replaceChildren(mk('h2', null, 'Tipp auf deinen Namen'));
+    let info = { active: false, students: [] };
+    try { info = JSON.parse(window.Mathelogik.students()); } catch (e) { /* alte App-Hülle */ }
+    if (!info.students.length) {
+      panel.append(mk('p', 'kh-note', 'Hier ist noch niemand. Die Lehrkraft legt dich an und startet den Termin.'));
+      return;
+    }
+    if (!info.active) panel.append(mk('p', 'kh-note', 'Der Termin hat noch nicht begonnen. Sag deiner Lehrkraft Bescheid.'));
+    const grid = mk('div', 'kh-names');
+    info.students.forEach((s, i) => {
+      const b = button('kh-name', async () => { await enter('student', s.token); });
+      b.style.background = TILE[i % TILE.length];
+      b.style.boxShadow = '0 5px 0 rgba(30,42,74,.14)';
+      const ava = mk('span', 'kh-ava', (s.alias.trim()[0] || '?').toUpperCase());
+      ava.style.background = COLORS[i % COLORS.length];
+      b.append(ava, mk('span', null, s.alias), mk('small', null, s.topic));
+      b.disabled = !info.active;
+      grid.append(b);
+    });
+    panel.append(grid);
+  }
+
+  /* ---------- Lehrkraft: PIN-Tastatur ---------- */
+  function showPin() {
+    pressed('teacher');
+    const has = !!storedPin();
+    let first = null, value = '';
+    const head = mk('h2', null, has ? 'Deine PIN' : 'Neue PIN festlegen');
+    const sub = mk('p', 'kh-foot', has ? '' : '4 bis 8 Ziffern. Merk sie dir gut!');
+    const dots = mk('div', 'kh-dots');
+    const msg = mk('p', 'kh-msg'); msg.setAttribute('role', 'status');
+    const draw = () => { dots.replaceChildren(...Array.from({ length: Math.max(4, value.length) }, (_, i) => mk('span', i < value.length ? 'on' : ''))); };
+    const pad = mk('div', 'kh-pad');
+    const shake = () => { dots.classList.remove('kh-shake'); void dots.offsetWidth; dots.classList.add('kh-shake'); };
+    async function ok() {
+      if (!/^\d{4,8}$/.test(value)) { msg.textContent = 'Bitte 4 bis 8 Ziffern.'; shake(); return; }
+      if (!has && first === null) { first = value; value = ''; head.textContent = 'Nochmal zur Kontrolle'; msg.textContent = ''; draw(); return; }
+      if (!has) {
+        if (value !== first) { first = null; value = ''; head.textContent = 'Neue PIN festlegen'; msg.textContent = 'Die PINs waren nicht gleich. Nochmal!'; draw(); shake(); return; }
+        if (!savePin(await pinHash(value))) { msg.textContent = 'PIN konnte nicht gespeichert werden.'; return; }
+      } else if (await pinHash(value) !== storedPin()) { value = ''; draw(); msg.textContent = 'Falsche PIN.'; shake(); return; }
+      await enter('teacher', window.Mathelogik.teacherToken());
+    }
+    for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK']) {
+      const b = button('kh-key' + (k === 'OK' ? ' kh-ok' : k === '⌫' ? ' kh-del' : ''), () => {
+        msg.textContent = '';
+        if (k === 'OK') return ok();
+        if (k === '⌫') value = value.slice(0, -1); else if (value.length < 8) value += k;
+        draw();
+      });
+      b.textContent = k; if (k === '⌫') b.setAttribute('aria-label', 'Löschen');
+      pad.append(b);
+    }
+    draw();
+    panel.replaceChildren(head, sub, dots, pad, msg);
+  }
+
+  /* ---------- Lehreransicht: Zugänge ---------- */
+  credential = function (alias, key) {
+    const row = el('p', null, 'note');
+    const tryIt = el('button', 'Als Schüler testen', 'alt');
+    tryIt.type = 'button';
+    tryIt.onclick = async () => {
+      if (busy) return;
+      clearInterval(timer);
+      if (polling) await polling;
+      show('teacher', false);
+      await enter('student', key);
+      if (!$('login').hidden) return;
+      window.scrollTo(0, 0);
+    };
+    row.append(el('strong', alias + ' '), tryIt);
+    $('credentials').append(row);
+    if (!$('kAddHint')) { const h = mk('p', null, '✅ Schüler können sich jetzt auf der Startseite mit ihrem Namen anmelden, sobald der Termin läuft.'); h.id = 'kAddHint'; $('credentials').after(h); }
   };
-  row.append(el('strong', alias + ' '), tryIt);
-  $('credentials').append(row);
-};
+})();

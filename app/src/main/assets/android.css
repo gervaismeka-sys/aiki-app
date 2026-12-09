@@ -1,9 +1,62 @@
-/* AIKI V14 – Android-Testversion (offline). Ergänzt v14.css. */
-#androidIntro{border-radius:18px;padding:10px 14px;background:#DBE4FF;color:#1E2A4A;margin:0 0 14px}
-#teacherAccess{margin:0 0 12px;width:100%}
-#teacherPinBox{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
-#loginTech{display:none!important}
-/* Offline nicht verfügbar: Demo, externe KI, Sprache, Kamera/Videoanruf, Lehrer zuschalten */
+/* AIKI V14.1 – Android: verspielter Start, runde Schrift, bunte Akzente. Ergänzt v14.css. */
+@font-face{font-family:"Fredoka";src:url("/fonts/Fredoka.ttf") format("truetype");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Caveat";src:url("/fonts/Caveat.ttf") format("truetype");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Andika";src:url("/fonts/Andika-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Andika";src:url("/fonts/Andika-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+
+html body{background-color:#FFF7EC!important;background-image:radial-gradient(#FFD43B55 2.5px,transparent 3px),radial-gradient(#91A7FF44 2.5px,transparent 3px)!important;background-size:46px 46px,46px 46px!important;background-position:0 0,23px 23px!important;background-attachment:fixed}
+body header{background:transparent!important}
+body header b{font-size:0!important;letter-spacing:0}
+body header b::after{content:"AIKI";font-size:26px;font-weight:700;color:#3B5BDB;letter-spacing:.06em}
+body header b::before{content:"";display:inline-block;width:26px;height:26px;border-radius:50%;background:#FFD43B;box-shadow:inset 0 -3px 0 #E0A800;vertical-align:-5px;margin-right:8px}
+#loginTech,#androidIntro,#teacherAccess,#teacherPinBox{display:none!important}
 #demo,#externalConsent,#voiceStart,#voiceStop,#teacherJoin,#readFinal,#aiHint,#cameraSettings8,.v7camera,#cameraTeacher8,#cameraTeacherWrap8{display:none!important}
 #prompt{overflow-wrap:anywhere}
-@media(max-width:700px){input,select,textarea{font-size:16px;max-width:100%}#credentials .note{overflow-wrap:anywhere}}
+
+/* Startseite */
+body #login{background:transparent!important;box-shadow:none!important;padding:0!important;max-width:560px!important;margin:10px auto!important}
+#login>*:not(#kHome){display:none!important}
+#kHome{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.kh-mascot{width:118px;height:118px;animation:khfloat 3s ease-in-out infinite}
+@keyframes khfloat{50%{transform:translateY(-8px) rotate(-3deg)}}
+.kh-hello{font-family:"Caveat","Comic Relief",cursive;font-size:44px;font-weight:700;color:#C2410C;line-height:1;margin-top:-4px}
+#kHome h1{font-size:34px!important;margin:0;line-height:1.1}
+.kh-choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;margin-top:6px}
+body button.kh-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;border-radius:30px!important;padding:16px!important;font-weight:400;white-space:normal;text-align:center}
+.kh-card .kh-emo{font-size:52px;line-height:1}
+.kh-card b{font-size:21px;font-weight:700}
+.kh-card small{font-size:15px;opacity:.85;color:inherit!important}
+body button.kh-student{background:#FFD43B!important;color:#1E2A4A!important;border-color:#FFD43B!important;box-shadow:0 7px 0 #E0A800!important}
+body button.kh-teacher{background:#3B5BDB!important;color:#fff!important;border-color:#3B5BDB!important;box-shadow:0 7px 0 #2B44A8!important}
+body button.kh-card[aria-pressed="true"]{transform:translateY(4px);box-shadow:0 3px 0 rgba(30,42,74,.25)!important}
+#kPanel{width:100%;background:#fff;border-radius:30px;box-shadow:0 6px 0 #F0E4D2;padding:20px;box-sizing:border-box}
+#kPanel:empty{display:none}
+#kPanel h2{margin:0 0 12px;font-size:24px}
+.kh-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+body button.kh-name{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:120px;border-radius:26px!important;padding:12px!important;color:#1E2A4A!important;border-color:transparent!important;font-weight:600;white-space:normal}
+.kh-ava{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff}
+.kh-name small{font-weight:400;font-size:13px;color:#3D4766!important}
+.kh-note{font-family:"Andika","Poppins",sans-serif;font-size:18px;background:#FFF3BF;border-radius:20px;padding:14px 16px;margin:0}
+.kh-dots{display:flex;gap:14px;justify-content:center;margin:8px 0 14px}
+.kh-dots span{width:22px;height:22px;border-radius:50%;background:#EFE6D8;transition:background .15s,transform .15s}
+.kh-dots span.on{background:#3B5BDB;transform:scale(1.15)}
+.kh-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:330px;margin:0 auto}
+body button.kh-key{min-height:66px;font-size:28px;font-weight:600;background:#EEF2FF!important;color:#2B44A8!important;border-color:#EEF2FF!important;box-shadow:0 5px 0 #B7C6FB!important;border-radius:22px!important}
+body button.kh-key.kh-ok{background:#237032!important;color:#fff!important;border-color:#237032!important;box-shadow:0 5px 0 #174D22!important;font-size:22px}
+body button.kh-key.kh-del{background:#FFEDD5!important;color:#8A2E08!important;border-color:#FFEDD5!important;box-shadow:0 5px 0 #F8B98A!important}
+.kh-msg{min-height:1.4em;font-weight:600;color:#C2410C;margin:10px 0 0}
+.kh-foot{font-size:13px;color:#5C6680;margin:4px 0 0}
+.kh-shake{animation:k14shake .35s}
+
+/* Lehreransicht: bunter */
+body #teacher>.card:has(#start){background:#3B5BDB!important;color:#fff!important;box-shadow:0 6px 0 #2B44A8!important}
+body #teacher>.card:has(#start) h1,body #teacher>.card:has(#start) small,body #teacher>.card:has(#start) .muted{color:#fff!important}
+body #teacher>.card:has(#start) h1::before{content:"📚 "}
+body #teacher h2{font-size:24px}
+body #teacher .card h2::before{content:"🧒 "}
+body #teacher #students>article{border-top:8px solid #FFD43B!important}
+body #teacher #students>article:nth-child(3n+2){border-top-color:#91A7FF!important}
+body #teacher #students>article:nth-child(3n){border-top-color:#86D69A!important}
+#kAddHint{font-family:"Andika","Poppins",sans-serif;background:#DCFCE7;border-radius:18px;padding:10px 14px;margin:10px 0 0}
+@media(max-width:700px){input,select,textarea{font-size:16px;max-width:100%}#credentials .note{overflow-wrap:anywhere}.kh-choices{gap:10px}body button.kh-card{min-height:150px}.kh-card b{font-size:18px}#kHome h1{font-size:28px!important}}
+@media (prefers-reduced-motion:reduce){.kh-mascot{animation:none}}

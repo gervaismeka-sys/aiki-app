@@ -10,8 +10,8 @@ android {
         applicationId = "de.mathelogik.aiki14"
         minSdk = 24
         targetSdk = 34
-        versionCode = 14
-        versionName = "14"
+        versionCode = 15
+        versionName = "14.1"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     compileOptions {
@@ -27,3 +27,32 @@ chaquopy {
 dependencies {
     implementation("androidx.webkit:webkit:1.11.0")
 }
+
+// Verspielte Schriften (OFL) beim Bauen aus dem Google-Fonts-Archiv holen.
+val holeSchriften by tasks.registering {
+    doLast {
+        val dir = file("src/main/assets/fonts")
+        dir.mkdirs()
+        val base = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
+        val fonts = mapOf(
+            "Fredoka.ttf" to "fredoka/Fredoka%5Bwdth,wght%5D.ttf",
+            "Caveat.ttf" to "caveat/Caveat%5Bwght%5D.ttf",
+            "Andika-Regular.ttf" to "andika/Andika-Regular.ttf",
+            "Andika-Bold.ttf" to "andika/Andika-Bold.ttf"
+        )
+        for ((name, path) in fonts) {
+            val target = File(dir, name)
+            if (target.exists() && target.length() > 1000) continue
+            try {
+                java.net.URI(base + path).toURL().openStream().use { input ->
+                    target.outputStream().use { input.copyTo(it) }
+                }
+                println("Schrift geladen: $name (${target.length()} Bytes)")
+            } catch (e: Exception) {
+                println("Schrift fehlt: $name (${e.message})")
+                target.delete()
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(holeSchriften) }

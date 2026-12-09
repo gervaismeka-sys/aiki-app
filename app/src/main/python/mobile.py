@@ -18,6 +18,12 @@ def initialize(directory):
 def teacher_token():
     return room.admin
 
+def student_list():
+    from curriculum import TOPICS
+    with room.lock:
+        students = [{'alias': s['alias'], 'token': s['token'], 'topic': TOPICS[s['topic']][0]} for s in room.students.values()]
+        return json.dumps({'active': room.phase() == 'active', 'students': students}, ensure_ascii=False)
+
 def request(body):
     try:
         if len(body.encode('utf-8')) >= 1100000:

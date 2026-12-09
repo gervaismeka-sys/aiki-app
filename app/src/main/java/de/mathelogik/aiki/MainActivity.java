@@ -83,5 +83,12 @@ public class MainActivity extends Activity {
                 return mobile.callAttr("teacher_token").toString();
             }
         }
+
+        @JavascriptInterface
+        public String students() {
+            synchronized (lock) {
+                return mobile.callAttr("student_list").toString();
+            }
+        }
     }
 }
