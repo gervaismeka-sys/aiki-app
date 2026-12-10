@@ -209,11 +209,23 @@
     const r = JSON.parse(window.Mathelogik.setOnline(JSON.stringify({ key: keyIn.value.trim(), model: model.value.trim(), realtime: rt.value.trim() })));
     if (r.error) { stateLine.textContent = r.error; stateLine.className = 'k-state'; return; }
     keyIn.value = ''; draw(r); try { await poll(); } catch (e) { /* egal */ }
+    if (r.online) runTest();
   }); save.textContent = 'Speichern';
   const off = button('alt', async () => { if (!confirm('Schlüssel von diesem Gerät löschen?')) return; draw(JSON.parse(window.Mathelogik.setOnline(JSON.stringify({ remove: true })))); try { await poll(); } catch (e) { /* egal */ } }); off.textContent = 'Schlüssel löschen';
-  btns.append(save, off);
+  const testBtn = button('alt', () => runTest()); testBtn.textContent = 'Verbindung testen';
+  const testOut = mk('div', 'k-test');
+  function runTest() {
+    testOut.replaceChildren(mk('p', null, 'Teste die Verbindung zu OpenAI … (bis zu 30 Sekunden)'));
+    setTimeout(() => {
+      let r;
+      try { r = JSON.parse(window.Mathelogik.testOnline()); } catch (e) { r = { ok: false, lines: ['Test geht in dieser App-Version nicht.'] }; }
+      testOut.replaceChildren(...r.lines.map(t => mk('p', t.startsWith('✓') ? 'ok' : 'bad', t)));
+      draw(onlineState());
+    }, 50);
+  }
+  btns.append(save, testBtn, off);
   row.append(...lab('OpenAI-API-Schlüssel', keyIn), ...lab('Modell Blattprüfung', model), ...lab('Modell Sprechen', rt), btns);
-  box.append(stateLine, note, row);
+  box.append(stateLine, note, row, testOut);
   function draw(st) {
     applyOnline(st);
     stateLine.textContent = st.online ? 'Online aktiv · Schlüssel ' + st.hint : 'Aus · App läuft komplett offline';
@@ -264,12 +276,10 @@
       $('checkInk')?.click();
     }); c.textContent = 'Blatt prüfen';
     help.before(c, t);
-    const toast = mk('div', 'k-voice-toast'); toast.setAttribute('role', 'status'); toast.hidden = true;
-    bar.after(toast);
-    let lastText = '', shownAt = 0;
     setInterval(() => {
-      const stop = $('voiceStop'), live = stop && !stop.hidden && !stop.disabled;
+      const stop = $('voiceStop');
       const p = (typeof state !== 'undefined' && state && state.paper) || null;
+      const live = stop && !stop.hidden && !stop.disabled;
       let block = '';
       if (p && p.takeover) block = 'Der Lehrer hat übernommen. AIKI ist aus, bis der Lehrer „Zurück an AIKI“ tippt.';
       else if (state && state.request) block = 'Der Lehrer wurde gerufen. AIKI wartet, bis der Lehrer antwortet.';
@@ -277,16 +287,40 @@
       t.disabled = !!block && !live;
       t.classList.toggle('live', !!live);
       t.querySelector('span').textContent = live ? 'Gespräch beenden' : 'Mit AIKI sprechen';
-      let said = ($('voiceStatus')?.textContent || '').trim();
-      if (/device not found|NotFound/i.test(said)) said = 'Kein Mikrofon gefunden.';
-      else if (/denied|NotAllowed|Permission/i.test(said)) said = 'Mikrofon nicht erlaubt. In den Handy-Einstellungen bei der AIKI-App das Mikrofon erlauben.';
-      if (said && said !== lastText) { lastText = said; shownAt = Date.now(); }
-      const text = block || (Date.now() - shownAt < 12000 || live ? lastText : '');
-      toast.textContent = text; toast.hidden = !text || !document.body.classList.contains('k-online');
+      voiceBlock = block;
     }, 500);
     return true;
   }
   const aikiTimer = setInterval(() => { if (addAikiButtons()) clearInterval(aikiTimer); }, 500);
+
+  /* ---------- Hinweis, warum AIKI nicht spricht – überall sichtbar ---------- */
+  let voiceBlock = '', lastText = '', shownAt = 0, stopReason = '';
+  const toast = mk('div', 'k-voice-toast'); toast.setAttribute('role', 'status'); toast.hidden = true;
+  document.body.append(toast);
+  if (typeof stopAI === 'function') {
+    const origStop = stopAI;
+    stopAI = function (notify) {
+      try {
+        const st = aiPeer && aiPeer.connectionState;
+        if (st === 'failed') stopReason = 'Verbindung zu AIKI abgebrochen (Netzwerk). WLAN wechseln oder mobile Daten probieren.';
+        else if (st === 'disconnected') stopReason = 'Verbindung zu AIKI unterbrochen. Nochmal tippen.';
+        else if (aiPeer && state && state.paper && !state.paper.voice_open) stopReason = 'AIKI wurde vom Lernraum beendet (Lehrer, Hilfe-Ruf oder neue Aufgabe).';
+        if (stopReason) { lastText = stopReason; shownAt = Date.now(); stopReason = ''; }
+      } catch (e) { /* egal */ }
+      return origStop.apply(this, arguments);
+    };
+  }
+  setInterval(() => {
+    const stop = $('voiceStop'), live = stop && !stop.hidden && !stop.disabled;
+    let said = ($('voiceStatus')?.textContent || '').trim();
+    if (/device not found|NotFound/i.test(said)) said = 'Kein Mikrofon gefunden.';
+    else if (/denied|NotAllowed|Permission/i.test(said)) said = 'Mikrofon nicht erlaubt. In den Handy-Einstellungen bei der AIKI-App das Mikrofon erlauben.';
+    else if (said === 'AIKI-Mikrofon aus.' && Date.now() - shownAt < 12000) said = lastText;
+    if (said && said !== lastText) { lastText = said; shownAt = Date.now(); }
+    const text = voiceBlock || (Date.now() - shownAt < 15000 || live ? lastText : '');
+    toast.textContent = text;
+    toast.hidden = !text || role !== 'student' || !document.body.classList.contains('k-online') || $('student').hidden;
+  }, 500);
 
   /* ---------- Lehreransicht: Zugänge ---------- */
   credential = function (alias, key) {

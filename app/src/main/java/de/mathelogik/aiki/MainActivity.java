@@ -224,6 +224,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String testOnline() {
+            return mobile.callAttr("test_online").toString();
+        }
+
+        @JavascriptInterface
         public String connect(String json) {
             return mobile.callAttr("connect", json).toString();
         }
