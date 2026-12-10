@@ -44,6 +44,19 @@
   window.addEventListener('orientationchange', () => setTimeout(fitScreen, 150));
   screen.orientation?.addEventListener?.('change', () => setTimeout(fitScreen, 150));
 
+  /* ---------- WebRTC: immer mit STUN-Server, damit AIKI auch über Mobilfunk erreichbar ist ---------- */
+  if (window.RTCPeerConnection) {
+    const RPC = window.RTCPeerConnection;
+    const Wrapped = function (cfg) {
+      const c = Object.assign({}, cfg || {});
+      if (!c.iceServers || !c.iceServers.length) c.iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+      return new RPC(c);
+    };
+    Wrapped.prototype = RPC.prototype;
+    if (RPC.generateCertificate) Wrapped.generateCertificate = RPC.generateCertificate.bind(RPC);
+    window.RTCPeerConnection = Wrapped;
+  }
+
   /* ---------- Schnelle Brücke: Anfragen laufen im Hintergrund ---------- */
   if (window.Mathelogik && window.Mathelogik.requestAsync) {
     const wait = new Map(); let next = 0;
@@ -251,11 +264,26 @@
       $('checkInk')?.click();
     }); c.textContent = 'Blatt prüfen';
     help.before(c, t);
+    const toast = mk('div', 'k-voice-toast'); toast.setAttribute('role', 'status'); toast.hidden = true;
+    bar.after(toast);
+    let lastText = '', shownAt = 0;
     setInterval(() => {
       const stop = $('voiceStop'), live = stop && !stop.hidden && !stop.disabled;
+      const p = (typeof state !== 'undefined' && state && state.paper) || null;
+      let block = '';
+      if (p && p.takeover) block = 'Der Lehrer hat übernommen. AIKI ist aus, bis der Lehrer „Zurück an AIKI“ tippt.';
+      else if (state && state.request) block = 'Der Lehrer wurde gerufen. AIKI wartet, bis der Lehrer antwortet.';
+      else if (p && p.voice_available === false) block = 'AIKI-Stimme ist aus. Lehrer: Schlüssel unter „AIKI online“ prüfen.';
+      t.disabled = !!block && !live;
       t.classList.toggle('live', !!live);
       t.querySelector('span').textContent = live ? 'Gespräch beenden' : 'Mit AIKI sprechen';
-    }, 700);
+      let said = ($('voiceStatus')?.textContent || '').trim();
+      if (/device not found|NotFound/i.test(said)) said = 'Kein Mikrofon gefunden.';
+      else if (/denied|NotAllowed|Permission/i.test(said)) said = 'Mikrofon nicht erlaubt. In den Handy-Einstellungen bei der AIKI-App das Mikrofon erlauben.';
+      if (said && said !== lastText) { lastText = said; shownAt = Date.now(); }
+      const text = block || (Date.now() - shownAt < 12000 || live ? lastText : '');
+      toast.textContent = text; toast.hidden = !text || !document.body.classList.contains('k-online');
+    }, 500);
     return true;
   }
   const aikiTimer = setInterval(() => { if (addAikiButtons()) clearInterval(aikiTimer); }, 500);
