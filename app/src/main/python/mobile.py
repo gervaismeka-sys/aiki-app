@@ -10,8 +10,9 @@ import urllib.request
 from pathlib import Path
 import ai_backend
 
-DEFAULT_MODEL = 'gpt-5.6-terra'
-DEFAULT_REALTIME = 'gpt-realtime-2.1-mini'
+DEFAULT_MODEL = 'gpt-6.1-terra'
+DEFAULT_REALTIME = 'gpt-realtime-2.1'
+_OLD_DEFAULTS = {'gpt-5.6-terra', 'gpt-realtime-2.1-mini'}
 _config_path = None
 _remote_path = None
 LAN_PORT = 8765
@@ -48,6 +49,7 @@ def _call(kind, content, schema, instructions, transport=None):
 
 
 ai_backend._call = _call
+os.environ.setdefault('AIKI_STUN_URL', 'stun:stun.l.google.com:19302')
 from room_v14 import RoomV14 as RoomV11
 room = None
 
@@ -58,8 +60,9 @@ def _apply(cfg):
         os.environ['OPENAI_API_KEY'] = key
         os.environ['AIKI_ENABLE_API'] = '1'
         os.environ['AIKI_ENABLE_VOICE'] = '1'
-        os.environ['AIKI_MODEL'] = cfg.get('model') or DEFAULT_MODEL
-        os.environ['AIKI_REALTIME_MODEL'] = cfg.get('realtime') or DEFAULT_REALTIME
+        model, realtime = cfg.get('model'), cfg.get('realtime')
+        os.environ['AIKI_MODEL'] = DEFAULT_MODEL if not model or model in _OLD_DEFAULTS else model
+        os.environ['AIKI_REALTIME_MODEL'] = DEFAULT_REALTIME if not realtime or realtime in _OLD_DEFAULTS else realtime
     else:
         os.environ['AIKI_ENABLE_API'] = '0'
         os.environ['AIKI_ENABLE_VOICE'] = '0'
@@ -117,7 +120,8 @@ def configure(body):
 def online_status():
     cfg = _load()
     key = cfg.get('key', '')
-    return json.dumps({'online': bool(key), 'hint': ('sk-…' + key[-4:]) if key else '', 'model': cfg.get('model') or DEFAULT_MODEL, 'realtime': cfg.get('realtime') or DEFAULT_REALTIME}, ensure_ascii=False)
+    model, realtime = cfg.get('model'), cfg.get('realtime')
+    return json.dumps({'online': bool(key), 'hint': ('sk-…' + key[-4:]) if key else '', 'model': DEFAULT_MODEL if not model or model in _OLD_DEFAULTS else model, 'realtime': DEFAULT_REALTIME if not realtime or realtime in _OLD_DEFAULTS else realtime}, ensure_ascii=False)
 
 
 def teacher_token():
