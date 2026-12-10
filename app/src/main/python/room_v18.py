@@ -12,7 +12,7 @@ import learning_plan as lp
 import room_v14
 from ai_backend import STR, _schema
 from engine import save, stamp
-from room_v17 import RoomV17, STEP_NAMES, _clip
+from room_v17 import LOCKED as LOCKED_PHASES, RoomV17, STEP_NAMES, _clip
 
 # Stimme: nicht durch Nebengeräusche unterbrechen lassen, aber bei echtem Sprechen aufhören.
 VOICES = {'marin': 'Mattia – Frau, natürlich', 'coral': 'Mattia – Frau, warm', 'sage': 'Mattia – Frau, ruhig', 'cedar': 'Matteo – Mann, natürlich', 'ash': 'Matteo – Mann, klar', 'verse': 'Matteo – Mann, lebendig'}
@@ -40,8 +40,47 @@ def _session_v18(task, summary=''):
     return config
 
 
-ink_voice.session_config = _session_v18
-room_v14._orig_session = _session_v18
+BOARD_ROWS = 12
+_ROW = {'type': 'integer', 'description': 'Zeile 1 bis 12 (1 = ganz oben). 0 = nächste freie Zeile.'}
+_SIDE = {'type': 'string', 'enum': ['ganz', 'links', 'rechts'], 'description': 'Breite: ganze Tafel, linke oder rechte Hälfte.'}
+BOARD_TOOLS = [
+    {'type': 'function', 'name': 'tafel_schreiben', 'description': 'Schreibt eine kurze Zeile in Handschrift an die Tafel (Whiteboard des Schülers). Man sieht, wie sie entsteht.', 'parameters': {'type': 'object', 'properties': {
+        'text': {'type': 'string', 'description': 'Höchstens 45 Zeichen, z. B. „3/4 = 6/8“ oder „Nenner: unten“.'}, 'zeile': _ROW, 'seite': _SIDE,
+        'gross': {'type': 'boolean', 'description': 'true für Überschriften.'}}, 'required': ['text', 'zeile', 'seite', 'gross'], 'additionalProperties': False}},
+    {'type': 'function', 'name': 'tafel_zeichnen', 'description': 'Zeichnet eine Abbildung an die Tafel (4 Zeilen hoch, linke oder rechte Hälfte).', 'parameters': {'type': 'object', 'properties': {
+        'art': {'type': 'string', 'enum': ['koordinatensystem', 'funktion', 'bruch_kreis', 'bruch_balken', 'zahlenstrahl']},
+        'term': {'type': 'string', 'description': 'Nur bei funktion, z. B. 2x+1. Sonst leer.'},
+        'zaehler': {'type': 'integer'}, 'nenner': {'type': 'integer'}, 'von': {'type': 'number'}, 'bis': {'type': 'number'},
+        'marken': {'type': 'array', 'items': {'type': 'number'}}, 'zeile': _ROW, 'seite': {'type': 'string', 'enum': ['links', 'rechts']}},
+        'required': ['art', 'term', 'zaehler', 'nenner', 'von', 'bis', 'marken', 'zeile', 'seite'], 'additionalProperties': False}},
+    {'type': 'function', 'name': 'tafel_markieren', 'description': 'Markiert etwas an der Tafel: einkreisen, unterstreichen, Pfeil davor oder Haken dahinter.', 'parameters': {'type': 'object', 'properties': {
+        'art': {'type': 'string', 'enum': ['kreis', 'unterstreichen', 'pfeil', 'haken']}, 'zeile': {'type': 'integer'}}, 'required': ['art', 'zeile'], 'additionalProperties': False}},
+    {'type': 'function', 'name': 'tafel_loeschen', 'description': 'Wischt die Tafel: alles, eine Zeile oder das zuletzt Geschriebene.', 'parameters': {'type': 'object', 'properties': {
+        'was': {'type': 'string', 'enum': ['alles', 'zeile', 'letzte']}, 'zeile': {'type': 'integer'}}, 'required': ['was', 'zeile'], 'additionalProperties': False}},
+    {'type': 'function', 'name': 'phase_wechseln', 'description': 'Wechselt den Unterrichtsschritt: erklaeren (nur du schreibst, Schüler zeigt), ueben (Schüler schreibt selbst).', 'parameters': {'type': 'object', 'properties': {
+        'phase': {'type': 'string', 'enum': ['erklaeren', 'ueben']}}, 'required': ['phase'], 'additionalProperties': False}},
+]
+BOARD_RULES = (' TAFEL (WHITEBOARD): Das Blatt des Schülers ist eure gemeinsame Tafel mit 12 Zeilen. Beim ERKLÄREN schreibst NUR DU, der Schüler schreibt nichts,'
+               ' er kann nur auf Stellen zeigen. Geh vor wie eine Lehrerin an der Tafel: erst eine kurze Zeile mit tafel_schreiben, dann kurz dazu sprechen, dann eine'
+               ' sokratische Frage stellen und auf die Antwort warten. Kurze mathematische Zeilen statt Sätze. Für Bilder nutze tafel_zeichnen (z. B. zwei Brüche als Kreise'
+               ' links und rechts nebeneinander, Koordinatensystem, Funktionsgraph, Zahlenstrahl). Mit tafel_markieren kreist du etwas ein oder setzt einen Pfeil.'
+               ' Wenn die Tafel voll ist oder etwas beim Verstehen stört, wische mit tafel_loeschen. Bekommst du die Nachricht „Der Schüler zeigt auf …“,'
+               ' erkläre genau diesen Schritt nochmal anders und frag nach, was unklar ist. Wenn das Vorwissen geprüft ist und du Neues erklärst, rufe phase_wechseln(erklaeren);'
+               ' wenn er es verstanden hat, rufe phase_wechseln(ueben), stelle mit aufgabe_stellen eine Aufgabe, und er rechnet selbst auf der Tafel.')
+
+_prev_session_board = _session_v18
+
+
+def _session_board(task, summary=''):
+    config = _prev_session_board(task, summary)
+    config['instructions'] += BOARD_RULES
+    names = {t.get('name') for t in config.get('tools', [])}
+    config['tools'] = config.get('tools', []) + [t for t in BOARD_TOOLS if t['name'] not in names]
+    return config
+
+
+ink_voice.session_config = _session_board
+room_v14._orig_session = _session_board
 
 FEMALE = ('marin', 'coral', 'sage')
 
@@ -84,6 +123,8 @@ class RoomV18(RoomV17):
                 if d.get('token') != self.admin:
                     self._student(d)
                 return {'image': self._photo(), 'rev': self._photo_rev_now()}
+        if action in ('board_write', 'board_draw', 'board_mark', 'board_erase', 'voice_phase'):
+            return self._board_action(action, d)
         if action == 'voice_set':
             with self.lock:
                 self._teacher(d)
@@ -165,6 +206,100 @@ class RoomV18(RoomV17):
             save(p, self.directory)
             return self._overview()
 
+    # ---------- Tafel ----------
+    def _board_action(self, action, d):
+        with self.lock:
+            s = self._student(d)
+            L = self._lesson(s)
+            if not L['ai_allowed']:
+                raise ValueError('Der KI-Tutor ist aus.')
+            board = L.setdefault('board', [])
+
+            def row_of(x):
+                try:
+                    r = int(x)
+                except (TypeError, ValueError):
+                    return 0
+                return r if 1 <= r <= BOARD_ROWS else 0
+
+            def used(side):
+                rows = set()
+                for it in board:
+                    if it['kind'] == 'mark':
+                        continue
+                    span = range(it['row'], it['row'] + (4 if it['kind'] == 'sketch' else 1))
+                    if side == 'ganz' or it['side'] == 'ganz' or it['side'] == side:
+                        rows.update(span)
+                return rows
+
+            def free(side, height):
+                busy = used(side)
+                for r in range(1, BOARD_ROWS - height + 2):
+                    if not any(x in busy for x in range(r, r + height)):
+                        return r
+                return 0
+
+            if action == 'voice_phase':
+                plan = self._cur_plan(s)
+                if not plan:
+                    raise ValueError('Kein Lernplan aktiv.')
+                ph = {'erklaeren': 1, 'ueben': 3}.get(d.get('phase'))
+                if ph is None:
+                    raise ValueError('Unbekannter Schritt.')
+                if plan['phase'] in LOCKED_PHASES:
+                    raise ValueError('Jetzt ist Probe – kein Wechsel.')
+                p = self._profile(s)
+                plan.update(phase=ph, checkpoint=len(p.session_history), message='Von der KI gesetzt: ' + STEP_NAMES[ph])
+                lp.store(p, plan)
+                save(p, self.directory)
+                s['version'] += 1
+                return {'ok': True, 'schritt': STEP_NAMES[ph]}
+            if action == 'board_erase':
+                was = d.get('was')
+                if was == 'alles':
+                    board.clear()
+                elif was == 'zeile':
+                    r = row_of(d.get('zeile'))
+                    board[:] = [it for it in board if not (it['row'] == r or (it['kind'] == 'sketch' and it['row'] <= r < it['row'] + 4))]
+                elif board:
+                    board.pop()
+            else:
+                if len(board) >= 40:
+                    raise ValueError('Die Tafel ist voll. Wische zuerst (tafel_loeschen).')
+                item = {'id': secrets.token_hex(4), 'at': self.clock()}
+                if action == 'board_write':
+                    text = _clip(d.get('text'), 60)
+                    if not text:
+                        raise ValueError('Leerer Text.')
+                    side = d.get('seite') if d.get('seite') in ('ganz', 'links', 'rechts') else 'ganz'
+                    r = row_of(d.get('zeile'))
+                    if r and r in used(side):
+                        board[:] = [it for it in board if not (it['kind'] == 'text' and it['row'] == r and (side == 'ganz' or it['side'] in (side, 'ganz')))]
+                    r = r or free(side, 1)
+                    if not r:
+                        raise ValueError('Die Tafel ist voll. Wische zuerst (tafel_loeschen).')
+                    item.update(kind='text', row=r, side=side, text=text, big=d.get('gross') is True)
+                elif action == 'board_draw':
+                    side = d.get('seite') if d.get('seite') in ('links', 'rechts') else 'rechts'
+                    sk = self._clean_sketch(dict(d.get('sketch') or {}, ort='mitte'))
+                    r = row_of(d.get('zeile'))
+                    r = min(r, BOARD_ROWS - 3) if r else free(side, 4)
+                    if not r:
+                        raise ValueError('Kein Platz für eine Zeichnung. Wische zuerst (tafel_loeschen).')
+                    item.update(kind='sketch', row=r, side=side, sketch=sk)
+                else:
+                    art = d.get('art') if d.get('art') in ('kreis', 'unterstreichen', 'pfeil', 'haken') else 'kreis'
+                    r = row_of(d.get('zeile'))
+                    if not r:
+                        raise ValueError('Welche Zeile?')
+                    target = next((it for it in board if it['kind'] == 'text' and it['row'] == r), None)
+                    item.update(kind='mark', row=r, side=target['side'] if target else 'ganz', art=art)
+                board.append(item)
+            L['board_rev'] = L.get('board_rev', 0) + 1
+            s['version'] += 1
+            overview = [f"Zeile {it['row']}: {it['text']}" if it['kind'] == 'text' else f"Zeile {it['row']}-{it['row'] + 3} ({it['side']}): Zeichnung {it['sketch']['art']}" for it in sorted(board, key=lambda x: x['row']) if it['kind'] != 'mark']
+            return {'ok': True, 'zeile': board[-1]['row'] if board and action != 'board_erase' else 0, 'tafel': overview[:16]}
+
     def _photo(self):
         try:
             with open(os.path.join(self.directory, 'teacher_photo.txt'), encoding='ascii') as f:
@@ -183,6 +318,7 @@ class RoomV18(RoomV17):
         v['ai_voice'] = voice
         v['ai_name'] = ai_name(voice)
         v['teacher_photo_rev'] = self._photo_rev_now()
+        v['board'] = list(self._lesson(s).get('board', []))
         return v
 
     def _overview(self):
@@ -197,5 +333,6 @@ class RoomV18(RoomV17):
                 st['lesson']['copilot_on'] = bool(online)
                 st['lesson']['voice'] = self._lesson(s).get('voice') or 'marin'
                 st['lesson']['ai_name'] = ai_name(st['lesson']['voice'])
+                st['lesson']['board'] = list(self._lesson(s).get('board', []))
         out['voices'] = VOICES
         return out
