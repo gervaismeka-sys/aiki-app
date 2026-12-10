@@ -1,0 +1,30 @@
+/* ---------- V16: Erklär-Seite, Lernschritt, Schülerprofil ---------- */
+.kx-explain{position:fixed;inset:0;z-index:55;background:rgba(255,247,236,.98);overflow:auto;padding:18px 14px 40px;box-sizing:border-box}
+.kx-card{max-width:860px;margin:0 auto;background:#fff;border-radius:28px;box-shadow:0 6px 0 #F0E4D2;padding:20px 26px;display:flex;flex-direction:column;gap:14px}
+.kx-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.kx-head h2{margin:0;font-size:26px}
+.kx-badge{background:#6741D9;color:#fff;border-radius:14px;padding:4px 12px;font-size:14px;font-weight:600}
+.kx-sec h3,.kx-check h3{margin:0 0 6px;font-size:17px;color:#5C6680;font-weight:600}
+.kx-sec p{margin:0;font-family:"Andika",sans-serif;font-size:18px;line-height:1.45}
+.kx-rule{background:#EEF2FF;border-radius:16px;padding:10px 14px;font-family:"Andika",sans-serif;font-size:18px;margin:0;color:#1E2A4A}
+.kx-worked{background:#F6F1E9;border-radius:18px;padding:12px 16px}
+.kx-task{font-weight:700;margin:0 0 6px!important}
+.kx-steps{margin:4px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:4px;font-family:"Andika",sans-serif;font-size:18px}
+.kx-math{font-family:"Andika",sans-serif}
+.kx-tip{color:#8A6100;margin-top:6px!important;font-size:16px!important}
+.kx-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.kx-row input{flex:1 1 240px;min-height:42px;border-radius:21px!important;padding:0 14px!important;font-size:15px!important}
+.kx-row button{min-height:44px;border-radius:22px!important;padding:0 18px!important;font-size:16px!important}
+button.kx-ai{background:#6741D9!important;border-color:#6741D9!important;color:#fff!important;box-shadow:0 4px 0 #4B2FA6!important}
+.kx-check{border-top:2px dashed #E7DCCB;padding-top:14px}
+.kx-q{font-size:20px;margin:0 0 10px;background:#FFF3BF;border-radius:16px;padding:10px 14px}
+button.kx-yes{background:#237032!important;border-color:#237032!important;color:#fff!important;box-shadow:0 4px 0 #174D22!important}
+button.kx-no{background:#fff!important;border:3px solid #C2410C!important;color:#C2410C!important}
+.kx-feedback{margin-top:10px;background:#FFEDD5;border-radius:16px;padding:10px 14px;color:#8A2E08;font-size:16px}
+.kx-chip{background:#EEF2FF;color:#2B44A8;border-radius:16px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap;flex-shrink:0}
+.kx-chip[hidden],.kx-rulebar[hidden]{display:none!important}
+.kx-rulebar{display:none}
+body.k14-big .kx-rulebar:not([hidden]){display:block;margin:-2px 0 8px;padding:7px 14px;border-radius:14px;background:#FFF3BF;color:#5C4400;font-family:"Andika",sans-serif;font-size:15px}
+.kx-learner{margin-top:10px;background:#F6F1E9;border-radius:16px;padding:8px 12px}
+.kx-learner summary{font-weight:600;cursor:pointer}
+.kx-lbody p{margin:4px 0;font-size:14px}

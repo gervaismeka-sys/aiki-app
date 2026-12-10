@@ -41,6 +41,8 @@
   }
   fitScreen();
   { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/android2.css'; document.head.append(l); }
+  { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/explain.css'; document.head.append(l); }
+  { const x = document.createElement('script'); x.src = '/explain.js'; document.body.append(x); }
   window.addEventListener('orientationchange', () => setTimeout(fitScreen, 150));
   screen.orientation?.addEventListener?.('change', () => setTimeout(fitScreen, 150));
 
@@ -112,7 +114,7 @@
   teacherBtn.append(icon('<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#3B5BDB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>'), mk('b', null, 'Ich bin Lehrkraft'), mk('small', null, 'mit deiner PIN'));
   choices.append(studentBtn, teacherBtn);
   const panel = mk('div'); panel.id = 'kPanel'; panel.setAttribute('aria-live', 'polite');
-  const foot = mk('p', 'kh-foot', 'Offline-Testversion · bitte nur Beispieldaten');
+  const foot = mk('p', 'kh-foot', 'Testphase · bitte nur Beispieldaten verwenden');
   home.append(mascot, hello, title, choices, panel, foot);
   $('login').prepend(home);
 
