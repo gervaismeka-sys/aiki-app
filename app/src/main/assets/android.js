@@ -49,8 +49,37 @@
     const RPC = window.RTCPeerConnection;
     const Wrapped = function (cfg) {
       const c = Object.assign({}, cfg || {});
-      if (!c.iceServers || !c.iceServers.length) c.iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
-      return new RPC(c);
+      if (!c.iceServers || !c.iceServers.length) c.iceServers = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+      const pc = new RPC(c);
+      const t0 = Date.now(); window.__aikiLog = [];
+      const log = msg => { window.__aikiLog = (window.__aikiLog || []).concat(Math.round((Date.now() - t0) / 100) / 10 + ' s: ' + msg).slice(-12); };
+      // Kurze Aussetzer im Mobilfunk/WLAN nicht sofort als Abbruch werten.
+      let handler = null;
+      Object.defineProperty(pc, 'onconnectionstatechange', { configurable: true, get() { return handler; }, set(fn) { handler = fn; } });
+      pc.addEventListener('connectionstatechange', () => {
+        log('Verbindung ' + pc.connectionState);
+        if (!handler) return;
+        if (pc.connectionState === 'disconnected') {
+          setTimeout(() => { if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') handler.call(pc); }, 8000);
+        } else handler.call(pc);
+      });
+      pc.addEventListener('iceconnectionstatechange', () => log('Netz ' + pc.iceConnectionState));
+      const mkChannel = pc.createDataChannel.bind(pc);
+      pc.createDataChannel = function () {
+        const dc = mkChannel(...arguments);
+        dc.addEventListener('open', () => log('AIKI-Kanal offen'));
+        dc.addEventListener('close', () => log('AIKI-Kanal zu'));
+        dc.addEventListener('message', e => {
+          try {
+            const ev = JSON.parse(e.data);
+            if (ev.type === 'error') { log('AIKI-Fehler: ' + (ev.error && ev.error.message || '')); window.__aikiError = 'AIKI meldet: ' + (ev.error && ev.error.message || 'Fehler'); }
+            if (ev.type === 'session.created' || ev.type === 'session.updated') log(ev.type);
+            if (ev.type === 'response.done' && ev.response && ev.response.status === 'failed') { const d = ev.response.status_details; const m = d && d.error && d.error.message || 'Antwort fehlgeschlagen'; log('Antwort: ' + m); window.__aikiError = 'AIKI meldet: ' + m; }
+          } catch (err) { /* kein JSON */ }
+        });
+        return dc;
+      };
+      return pc;
     };
     Wrapped.prototype = RPC.prototype;
     if (RPC.generateCertificate) Wrapped.generateCertificate = RPC.generateCertificate.bind(RPC);
@@ -302,8 +331,8 @@
     stopAI = function (notify) {
       try {
         const st = aiPeer && aiPeer.connectionState;
-        if (st === 'failed') stopReason = 'Verbindung zu AIKI abgebrochen (Netzwerk). WLAN wechseln oder mobile Daten probieren.';
-        else if (st === 'disconnected') stopReason = 'Verbindung zu AIKI unterbrochen. Nochmal tippen.';
+        if (window.__aikiError) { stopReason = window.__aikiError; window.__aikiError = ''; }
+        else if (st === 'failed' || st === 'disconnected') stopReason = 'Verbindung zu AIKI abgebrochen. Ablauf: ' + (window.__aikiLog || []).join(' · ');
         else if (aiPeer && state && state.paper && !state.paper.voice_open) stopReason = 'AIKI wurde vom Lernraum beendet (Lehrer, Hilfe-Ruf oder neue Aufgabe).';
         if (stopReason) { lastText = stopReason; shownAt = Date.now(); stopReason = ''; }
       } catch (e) { /* egal */ }
@@ -317,7 +346,8 @@
     else if (/denied|NotAllowed|Permission/i.test(said)) said = 'Mikrofon nicht erlaubt. In den Handy-Einstellungen bei der AIKI-App das Mikrofon erlauben.';
     else if (said === 'AIKI-Mikrofon aus.' && Date.now() - shownAt < 12000) said = lastText;
     if (said && said !== lastText) { lastText = said; shownAt = Date.now(); }
-    const text = voiceBlock || (Date.now() - shownAt < 15000 || live ? lastText : '');
+    if (window.__aikiError && live) { lastText = window.__aikiError; shownAt = Date.now(); window.__aikiError = ''; }
+    const text = voiceBlock || (Date.now() - shownAt < 30000 || live ? lastText : '');
     toast.textContent = text;
     toast.hidden = !text || role !== 'student' || !document.body.classList.contains('k-online') || $('student').hidden;
   }, 500);
