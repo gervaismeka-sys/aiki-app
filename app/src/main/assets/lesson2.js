@@ -65,6 +65,8 @@
   .ls-morebtn { align-self: flex-start; min-height: 36px; font-size: 14px; }
   .ls-pilot li { white-space: pre-line; }
   .ls-vs { display: none !important; }
+  .ls-voicerow { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #3B2A80; }
+  .ls-voicerow select { min-height: 38px; font-size: 15px; flex: 1; max-width: 260px; }
   `;
   document.head.append(css);
 
@@ -190,14 +192,23 @@
     tmic.innerHTML = MIC + '<span>' + (L.listen_on ? 'Mein Mikro AN · AIKI hört zu' : 'Mein Mikro AUS') + '</span>';
     const online = document.body.classList.contains('k-online');
     let text, cls;
-    if (!online) { text = 'AIKI ist offline. Oben bei „AIKI online“ den Schlüssel speichern.'; cls = 'bad'; }
+    if (!online) { text = 'KI ist offline. Oben bei „AIKI online“ den Schlüssel speichern.'; cls = 'bad'; }
     else if (L.ai_allowed) {
       const v = L.voice_status || 'Warte auf das Schüler-Gerät …';
       cls = /spricht mit|verbindet/i.test(v) ? 'ok' : /nicht|Fehler|klappt|abgebrochen|unterbrochen|Limit/i.test(v) ? 'bad' : 'info';
       text = 'KI-Tutor: ' + v;
-    } else { text = 'AIKI sagt nichts zum Schüler. Sie liest mit und schreibt dir unten Hinweise.'; cls = 'info'; }
+    } else { const nm = L.ai_name || 'Mattia'; text = nm + ' sagt nichts zum Schüler. ' + (nm === 'Matteo' ? 'Er' : 'Sie') + ' liest mit und schreibt dir unten Hinweise.'; cls = 'info'; }
     if (st.textContent !== text) st.textContent = text;
     st.className = 'ls-state ' + cls;
+    let vs = panel.querySelector('.ls-voice');
+    if (!vs && state.voices) {
+      const row = mk('label', 'ls-voicerow'); row.append(mk('span', null, 'Stimme: '));
+      vs = mk('select', 'ls-voice');
+      for (const [k, v] of Object.entries(state.voices)) { const o = mk('option', null, v); o.value = k; vs.append(o); }
+      vs.onchange = async () => { try { state = await api('voice_set', { id: s.id, voice: vs.value }); render(); } catch (e) { error(e.message); } };
+      row.append(vs); st.after(row);
+    }
+    if (vs && document.activeElement !== vs && vs.value !== L.voice) vs.value = L.voice || 'marin';
   }
   if (typeof renderTeacher === 'function') {
     const oldT = renderTeacher;
@@ -207,3 +218,5 @@
     };
   }
 })();
+/* Gesichter: Mattia/Matteo und Foto der Lehrkraft */
+{ const x = document.createElement('script'); x.src = '/lesson3.js'; x.async = false; document.body.append(x); }
