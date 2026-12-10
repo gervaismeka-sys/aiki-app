@@ -1,14 +1,46 @@
 """AIKI V18 – KI-Tutor-Schalter: AIKI unterrichtet selbst oder hilft nur der Lehrkraft.
 - Bei Übergabe beginnt AIKI selbst zu sprechen; der Stand der Stimme beim Schüler ist für die Lehrkraft sichtbar.
 - AIKI liest immer mit (wenn online) und schreibt der Lehrkraft Hinweise mit konkretem Beispiel und kurzer Erklärung."""
+import contextvars
 import json
+import os
 import secrets
 
 import ai_backend
+import ink_voice
 import learning_plan as lp
+import room_v14
 from ai_backend import STR, _schema
 from engine import save, stamp
 from room_v17 import RoomV17, STEP_NAMES, _clip
+
+# Stimme: nicht durch Nebengeräusche unterbrechen lassen, aber bei echtem Sprechen aufhören.
+VOICES = {'marin': 'Mattia – Frau, natürlich', 'coral': 'Mattia – Frau, warm', 'sage': 'Mattia – Frau, ruhig', 'cedar': 'Matteo – Mann, natürlich', 'ash': 'Matteo – Mann, klar', 'verse': 'Matteo – Mann, lebendig'}
+_voice_ctx = contextvars.ContextVar('aiki_voice', default='marin')
+_prev_session = ink_voice.session_config
+
+
+def _session_v18(task, summary=''):
+    config = _prev_session(task, summary)
+    inp = config.setdefault('audio', {}).setdefault('input', {})
+    inp['turn_detection'] = {'type': 'server_vad', 'threshold': 0.8, 'prefix_padding_ms': 400, 'silence_duration_ms': 900, 'create_response': True, 'interrupt_response': True}
+    inp['noise_reduction'] = {'type': 'near_field'}
+    config['audio'].setdefault('output', {})['voice'] = _voice_ctx.get() if _voice_ctx.get() in VOICES else 'marin'
+    name = VOICES.get(config['audio']['output']['voice'], 'Mattia').split(' ')[0]
+    config['instructions'] += f' Dein Name ist {name}. Wenn du dich vorstellst, sag: „Ich bin {name}.“ Sprich immer Deutsch (Hochdeutsch), in natürlichem Tempo.'
+    config['instructions'] += ' Wenn dich nur ein kurzes Geräusch unterbrochen hat und niemand wirklich etwas gesagt hat, mach einfach dort weiter, wo du warst.'
+    return config
+
+
+ink_voice.session_config = _session_v18
+room_v14._orig_session = _session_v18
+
+FEMALE = ('marin', 'coral', 'sage')
+
+
+def ai_name(voice):
+    return 'Mattia' if (voice or 'marin') in FEMALE else 'Matteo'
+
 
 TIP_SCHEMA = _schema({'hinweise': {'type': 'array', 'items': _schema({'tun': STR, 'beispiel': STR, 'erklaerung': STR})}, 'stand': STR})
 
@@ -24,7 +56,46 @@ class RoomV18(RoomV17):
                 return {'ok': True}
         if action == 'copilot':
             return self._copilot(d)
-        result = super()._handle_guarded(d)
+        if action == 'teacher_photo_set':
+            with self.lock:
+                self._teacher(d)
+                img = str(d.get('image') or '')
+                if img and (not img.startswith(('data:image/jpeg;base64,', 'data:image/png;base64,')) or len(img) > 400000):
+                    raise ValueError('Das Foto ist zu groß oder kein Bild.')
+                path = os.path.join(self.directory, 'teacher_photo.txt')
+                if img:
+                    with open(path, 'w', encoding='ascii') as f:
+                        f.write(img)
+                    os.chmod(path, 0o600)
+                elif os.path.exists(path):
+                    os.remove(path)
+                self._photo_rev = self._photo_rev_now() + 1
+                return self._overview()
+        if action == 'teacher_photo_get':
+            with self.lock:
+                if d.get('token') != self.admin:
+                    self._student(d)
+                return {'image': self._photo(), 'rev': self._photo_rev_now()}
+        if action == 'voice_set':
+            with self.lock:
+                self._teacher(d)
+                s = self._sid(d)
+                if d.get('voice') not in VOICES:
+                    raise ValueError('Diese Stimme gibt es nicht.')
+                self._lesson(s)['voice'] = d['voice']
+                return self._overview()
+        token = None
+        if action in ('voice_connect', 'voice_context'):
+            try:
+                with self.lock:
+                    token = _voice_ctx.set(self._lesson(self._student(d)).get('voice') or 'marin')
+            except Exception:
+                token = None
+        try:
+            result = super()._handle_guarded(d)
+        finally:
+            if token is not None:
+                _voice_ctx.reset(token)
         if action == 'ai_allow':
             with self.lock:
                 s = self.students.get(d.get('id'))
@@ -86,8 +157,29 @@ class RoomV18(RoomV17):
             save(p, self.directory)
             return self._overview()
 
+    def _photo(self):
+        try:
+            with open(os.path.join(self.directory, 'teacher_photo.txt'), encoding='ascii') as f:
+                return f.read()
+        except OSError:
+            return ''
+
+    def _photo_rev_now(self):
+        if not hasattr(self, '_photo_rev'):
+            self._photo_rev = 1 if self._photo() else 0
+        return self._photo_rev
+
+    def _public(self, s):
+        v = super()._public(s)
+        voice = self._lesson(s).get('voice') or 'marin'
+        v['ai_voice'] = voice
+        v['ai_name'] = ai_name(voice)
+        v['teacher_photo_rev'] = self._photo_rev_now()
+        return v
+
     def _overview(self):
         out = super()._overview()
+        out['teacher_photo_rev'] = self._photo_rev_now()
         online = ai_backend.enabled()
         for st in out.get('students', []):
             s = self.students.get(st['id'])
@@ -95,4 +187,7 @@ class RoomV18(RoomV17):
                 vs = self._lesson(s).get('voice_status')
                 st['lesson']['voice_status'] = vs['text'] if vs and self.clock() - vs['at'] < 900 else ''
                 st['lesson']['copilot_on'] = bool(online)
+                st['lesson']['voice'] = self._lesson(s).get('voice') or 'marin'
+                st['lesson']['ai_name'] = ai_name(st['lesson']['voice'])
+        out['voices'] = VOICES
         return out
