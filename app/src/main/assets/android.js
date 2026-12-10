@@ -26,6 +26,22 @@
     await $('enter').onclick();
   }
 
+  /* ---------- Bildschirm anpassen: Handy zeigt dasselbe Bild wie das Tablet, nur kleiner ---------- */
+  function fitScreen() {
+    const sw = screen.width, sh = screen.height;
+    if (!sw || !sh) return;
+    const scale = sw > sh ? Math.min(1, sh / 540) : Math.min(1, sw / 600);
+    const w = Math.round(sw / scale), z = scale.toFixed(3);
+    const content = scale < 1 ? `width=${w}, initial-scale=${z}, minimum-scale=${z}, maximum-scale=${z}, user-scalable=no` : 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+    let meta = document.querySelector('meta[name=viewport]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'viewport'; document.head.append(meta); }
+    if (meta.content !== content) meta.content = content;
+  }
+  fitScreen();
+  { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/android2.css'; document.head.append(l); }
+  window.addEventListener('orientationchange', () => setTimeout(fitScreen, 150));
+  screen.orientation?.addEventListener?.('change', () => setTimeout(fitScreen, 150));
+
   /* ---------- Schnelle Brücke: Anfragen laufen im Hintergrund ---------- */
   if (window.Mathelogik && window.Mathelogik.requestAsync) {
     const wait = new Map(); let next = 0;
