@@ -145,3 +145,5 @@
     setInterval(() => { try { if (typeof state === 'object' && state && isStudent()) studentFaces(state); } catch (e) { /* egal */ } }, 800);
   }
 })();
+/* Whiteboard: KI schreibt an die Tafel */
+{ const x = document.createElement('script'); x.src = '/lesson4.js'; x.async = false; document.body.append(x); }
