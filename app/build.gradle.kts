@@ -13,8 +13,8 @@ android {
         applicationId = "de.mathelogik.aiki14"
         minSdk = 24
         targetSdk = 34
-        versionCode = 24
-        versionName = "19.0"
+        versionCode = 25
+        versionName = "19.1"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     compileOptions {
@@ -41,7 +41,8 @@ val holeSchriften by tasks.registering {
             "Fredoka.ttf" to "fredoka/Fredoka%5Bwdth,wght%5D.ttf",
             "Caveat.ttf" to "caveat/Caveat%5Bwght%5D.ttf",
             "Andika-Regular.ttf" to "andika/Andika-Regular.ttf",
-            "Andika-Bold.ttf" to "andika/Andika-Bold.ttf"
+            "Andika-Bold.ttf" to "andika/Andika-Bold.ttf",
+            "PatrickHand-Regular.ttf" to "patrickhand/PatrickHand-Regular.ttf"
         )
         for ((name, path) in fonts) {
             val target = File(dir, name)
