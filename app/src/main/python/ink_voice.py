@@ -58,9 +58,21 @@ def connect(sdp, task, summary='', transport=None, return_call_id=False, safety_
                 raise ValueError('Sprachdienst lieferte keine verwaltbare Call-ID.')
             return (answer, call_id)
     except urllib.error.HTTPError as e:
-        raise ValueError(f'Sprachverbindung fehlgeschlagen (HTTP {e.code}). API-Modell und Guthaben prüfen.') from None
+        try:
+            detail = json.loads(e.read(4000).decode('utf-8', 'replace')).get('error', {}).get('message', '')[:180]
+        except Exception:
+            detail = ''
+        model = os.getenv('AIKI_REALTIME_MODEL', 'gpt-realtime')
+        if e.code in (400, 403, 404) and model != 'gpt-realtime' and 'model' in detail.lower():
+            os.environ['AIKI_REALTIME_MODEL'] = 'gpt-realtime'
+            return connect(sdp, task, summary, transport, return_call_id, safety_id)
+        if e.code == 401:
+            raise ValueError('Sprachverbindung abgelehnt: Der OpenAI-Schlüssel stimmt nicht.') from None
+        if e.code == 429:
+            raise ValueError('Sprachverbindung abgelehnt: Kein Guthaben oder zu viele Anfragen bei OpenAI.') from None
+        raise ValueError(f'Sprachverbindung fehlgeschlagen (HTTP {e.code}). {detail}'.strip()) from None
     except (urllib.error.URLError, TimeoutError):
-        raise ValueError('Sprachdienst nicht erreichbar.') from None
+        raise ValueError('Sprachdienst nicht erreichbar. Internet prüfen.') from None
 FINAL_SCHEMA = _schema({'answer': STR, 'confidence': {'type': 'string', 'enum': ['high', 'medium', 'low']}, 'observed': STR})
 
 def extract_answer(task, image, transport=None):

@@ -33,7 +33,7 @@ class RoomV10(RoomV9):
                 raise ValueError('Sprachverbindung läuft oder wird noch beendet.')
             if s.get('voice_count_generation') != gen:
                 s.update(voice_count_generation=gen, voice_count=0)
-            if s['voice_count'] >= 8:
+            if s['voice_count'] >= 40:
                 raise ValueError('Sprachverbindungs-Limit für diesen Termin erreicht.')
             sdp = self._sdp(d)
             s['voice_count'] += 1
@@ -50,6 +50,8 @@ class RoomV10(RoomV9):
             with self.lock:
                 s['voice_pending'] = False
                 b['voice_open'] = False
+                s['voice_count'] = max(0, s['voice_count'] - 1)
+                b['voice_used'] = max(0, b['voice_used'] - 1)
             raise
         with self.lock:
             s['voice_pending'] = False
