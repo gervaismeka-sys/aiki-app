@@ -331,3 +331,87 @@ def remote_hello():
         return json.dumps(info, ensure_ascii=False)
     except ValueError as e:
         return json.dumps({'connected': False, 'saved': True, 'host': r['host'], 'error': str(e)}, ensure_ascii=False)
+
+
+# ---------- Verbindung zu OpenAI testen (Lehrer-Knopf) ----------
+REALTIME_CHOICES = ('gpt-realtime-2.1', 'gpt-realtime-2', 'gpt-realtime-1.5', 'gpt-realtime')
+TEXT_CHOICES = ('gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-5.4', 'gpt-4.1')
+
+
+def _openai(method, path, payload=None, timeout=25):
+    data = json.dumps(payload).encode('utf-8') if payload is not None else None
+    req = urllib.request.Request('https://api.openai.com/v1' + path, data=data, headers={'Authorization': 'Bearer ' + os.environ.get('OPENAI_API_KEY', ''), 'Content-Type': 'application/json'}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, ''
+    except urllib.error.HTTPError as e:
+        try:
+            msg = json.loads(e.read(4000).decode('utf-8', 'replace')).get('error', {}).get('message', '')
+        except Exception:
+            msg = ''
+        return e.code, msg[:200]
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return 0, 'Kein Internet.'
+
+
+def _save_models(text=None, realtime=None):
+    cfg = _load()
+    if text:
+        cfg['model'] = text
+    if realtime:
+        cfg['realtime'] = realtime
+    _write_json(_config_path, cfg)
+    _apply(cfg)
+
+
+def test_online():
+    lines = []
+    cfg = _load()
+    if not cfg.get('key'):
+        return json.dumps({'ok': False, 'lines': ['Kein Schlüssel gespeichert.']}, ensure_ascii=False)
+    code, msg = _openai('GET', '/models', timeout=15)
+    if code == 0:
+        return json.dumps({'ok': False, 'lines': ['Kein Internet auf diesem Handy.']}, ensure_ascii=False)
+    if code == 401:
+        return json.dumps({'ok': False, 'lines': ['Der Schlüssel ist falsch oder gelöscht. Neuen Schlüssel bei OpenAI erstellen.']}, ensure_ascii=False)
+    if code != 200:
+        return json.dumps({'ok': False, 'lines': [f'OpenAI antwortet mit Fehler {code}: {msg}']}, ensure_ascii=False)
+    lines.append('✓ Schlüssel stimmt.')
+    from types import SimpleNamespace
+    import ink_voice
+    task = SimpleNamespace(prompt='Löse 2x = 6.', solution='x = 3', kc='', id='test', answer='3')
+    voice_ok = ''
+    last = ''
+    for model in (os.environ.get('AIKI_REALTIME_MODEL', DEFAULT_REALTIME),) + REALTIME_CHOICES:
+        os.environ['AIKI_REALTIME_MODEL'] = model
+        session = ink_voice.session_config(task, '')
+        code, msg = _openai('POST', '/realtime/client_secrets', {'session': session})
+        if code == 200:
+            voice_ok = model
+            break
+        last = f'{code}: {msg}'
+        if code in (401, 429):
+            break
+    if voice_ok:
+        _save_models(realtime=voice_ok)
+        lines.append('✓ AIKI-Stimme geht (' + voice_ok + ').')
+    else:
+        if '429' in last[:3]:
+            lines.append('✗ Stimme: Kein Guthaben bei OpenAI. Unter platform.openai.com → Billing Guthaben aufladen.')
+        else:
+            lines.append('✗ Stimme geht nicht. OpenAI sagt: ' + last)
+    text_ok = ''
+    for model in (os.environ.get('AIKI_MODEL', DEFAULT_MODEL),) + TEXT_CHOICES:
+        code, msg = _openai('POST', '/responses', {'model': model, 'input': 'Antworte nur mit ok.', 'max_output_tokens': 64})
+        if code == 200:
+            text_ok = model
+            break
+        last = f'{code}: {msg}'
+        if code in (401, 429):
+            break
+    if text_ok:
+        _save_models(text=text_ok)
+        lines.append('✓ Blatt prüfen geht (' + text_ok + ').')
+    else:
+        lines.append('✗ Blatt prüfen geht nicht. OpenAI sagt: ' + last)
+    return json.dumps({'ok': bool(voice_ok and text_ok), 'lines': lines}, ensure_ascii=False)
