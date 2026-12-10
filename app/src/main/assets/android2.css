@@ -74,3 +74,26 @@ body.k14-big .k14-bigtask{white-space:normal!important;height:auto!important;lin
   body.k14-big .k14-bigbar>span[style]{display:none}
   body.k14-big .k14-biganswer #answer{width:120px!important;min-width:90px!important}
 }
+
+/* ---------- V15.2: keine Computerstimme, WLAN, AIKI-Knöpfe ---------- */
+.k14-speak,.k14-speak-card,button.k14-speak{display:none!important}
+body #teacherJoin:not([hidden]){display:inline-flex!important;align-items:center}
+body .v7camera,body #cameraSettings8,body #cameraTeacherWrap8{display:block!important}
+.kh-sub{margin:6px 0 8px;color:#5C6680;font-size:15px}
+.kh-connect{margin-top:14px;text-align:left}
+.kh-connect summary{font-size:16px;color:#3B5BDB;font-weight:600}
+.kh-connect-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.kh-connect-row input{flex:1 1 200px;min-height:44px;border-radius:22px!important;padding:0 16px!important;font-size:17px!important}
+.kh-connect-row input[maxlength="4"]{flex:0 0 100px;letter-spacing:4px;text-align:center}
+.kh-connect-row button{min-height:44px;border-radius:22px!important;padding:0 20px!important}
+#kLan{background:#fff!important}
+#kLan h2{margin:0 0 10px}
+.k-lan-row{display:flex;gap:12px;flex-wrap:wrap}
+.k-lan-box{background:#EEF2FF;border-radius:18px;padding:10px 18px;display:flex;flex-direction:column}
+.k-lan-box small{color:#5C6680!important;font-size:13px}
+.k-lan-box b{font-size:24px;letter-spacing:1px;color:#1E2A4A;font-family:"Andika",sans-serif}
+.k-aiki-talk,.k-aiki-check{display:none!important}
+body.k-online.k14-big .k-aiki-talk,body.k-online.k14-big .k-aiki-check{display:inline-flex!important;align-items:center;gap:6px}
+body.k14-big button.k-aiki-talk{background:#6741D9!important;border-color:#6741D9!important;color:#fff!important;box-shadow:0 4px 0 #4B2FA6!important}
+body.k14-big button.k-aiki-talk.live{background:#C2410C!important;border-color:#C2410C!important;box-shadow:0 4px 0 #8A2E08!important}
+body.k-online.k14-big .k14-bigtask{min-width:100px}

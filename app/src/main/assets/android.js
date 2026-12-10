@@ -20,7 +20,9 @@
   const savePin = h => { try { localStorage.setItem(PIN_KEY, h); return true; } catch (e) { return false; } };
 
   const icon = svg => { const s = mk('span', 'kh-emo'); s.innerHTML = svg; s.setAttribute('aria-hidden', 'true'); return s; };
-  async function enter(roleName, key) {
+  async function enter(roleName, key, remote) {
+    window.__aikiRemote = !!remote;
+    if (roleName === 'teacher') applyOnline(onlineState());
     $('role').value = roleName;
     $('token').value = key;
     await $('enter').onclick();
@@ -47,7 +49,7 @@
     const wait = new Map(); let next = 0;
     window.__aikiDone = (id, txt) => { const f = wait.get(id); wait.delete(id); if (f) f(txt); };
     api = async function (action, extra = {}) {
-      const body = JSON.stringify({ action, token, ...extra });
+      const body = JSON.stringify(window.__aikiRemote ? { action, token, ...extra, _remote: 1 } : { action, token, ...extra });
       const txt = await new Promise(r => { const id = ++next; wait.set(id, r); window.Mathelogik.requestAsync(id, body); });
       const result = JSON.parse(txt);
       if (!result.ok) throw Error(result.error || 'Anfrage fehlgeschlagen');
@@ -77,20 +79,14 @@
     teacherBtn.setAttribute('aria-pressed', String(which === 'teacher'));
   }
 
-  /* ---------- Schüler: Namen antippen ---------- */
-  function showStudents() {
-    pressed('student');
-    panel.replaceChildren(mk('h2', null, 'Tipp auf deinen Namen'));
-    let info = { active: false, students: [] };
-    try { info = JSON.parse(window.Mathelogik.students()); } catch (e) { /* alte App-Hülle */ }
-    if (!info.students.length) {
-      panel.append(mk('p', 'kh-note', 'Hier ist noch niemand. Die Lehrkraft legt dich an und startet den Termin.'));
-      return;
-    }
-    if (!info.active) panel.append(mk('p', 'kh-note', 'Der Termin hat noch nicht begonnen. Sag deiner Lehrkraft Bescheid.'));
+  /* ---------- Schüler: Namen antippen (dieses Gerät oder Lehrer-Gerät im WLAN) ---------- */
+  function nameGrid(info, remote) {
     const grid = mk('div', 'kh-names');
     info.students.forEach((s, i) => {
-      const b = button('kh-name', async () => { await enter('student', s.token); });
+      const b = button('kh-name', async () => {
+        if (remote) applyOnline({ online: !!info.online });
+        await enter('student', s.token, remote);
+      });
       b.style.background = TILE[i % TILE.length];
       b.style.boxShadow = '0 5px 0 rgba(30,42,74,.14)';
       const ava = mk('span', 'kh-ava', (s.alias.trim()[0] || '?').toUpperCase());
@@ -99,7 +95,52 @@
       b.disabled = !info.active;
       grid.append(b);
     });
-    panel.append(grid);
+    return grid;
+  }
+  function showStudents() {
+    pressed('student');
+    panel.replaceChildren(mk('h2', null, 'Tipp auf deinen Namen'));
+    let local = { active: false, students: [] };
+    try { local = JSON.parse(window.Mathelogik.students()); } catch (e) { /* alte App-Hülle */ }
+    let remote = { connected: false };
+    try { if (window.Mathelogik.remoteHello) remote = JSON.parse(window.Mathelogik.remoteHello()); } catch (e) { /* kein WLAN-Teil */ }
+    if (remote.connected) {
+      panel.append(mk('p', 'kh-sub', 'Lehrer-Gerät ' + remote.host + (remote.online ? ' · AIKI online' : '')));
+      if (!remote.students.length) panel.append(mk('p', 'kh-note', 'Auf dem Lehrer-Gerät ist noch niemand angelegt.'));
+      else {
+        if (!remote.active) panel.append(mk('p', 'kh-note', 'Der Termin hat noch nicht begonnen. Sag deiner Lehrkraft Bescheid.'));
+        panel.append(nameGrid(remote, true));
+      }
+    }
+    if (local.students.length) {
+      if (remote.connected) panel.append(mk('p', 'kh-sub', 'Auf diesem Gerät'));
+      if (!local.active) panel.append(mk('p', 'kh-note', 'Der Termin auf diesem Gerät hat noch nicht begonnen.'));
+      panel.append(nameGrid(local, false));
+    }
+    if (!remote.connected && !local.students.length) panel.append(mk('p', 'kh-note', 'Verbinde dich mit dem Gerät deiner Lehrkraft. Adresse und Code stehen dort in der Lehreransicht.'));
+    if (remote.error) panel.append(mk('p', 'kh-msg', remote.error));
+    panel.append(connectForm(remote));
+  }
+  function connectForm(remote) {
+    const box = mk('details', 'kh-connect');
+    box.open = !remote.connected && !remote.saved;
+    box.append(mk('summary', null, remote.connected || remote.saved ? 'Anderes Lehrer-Gerät' : 'Mit Lehrer-Gerät verbinden'));
+    const row = mk('div', 'kh-connect-row');
+    const host = mk('input'); host.placeholder = 'Adresse, z. B. 192.168.178.23'; host.inputMode = 'decimal'; host.autocomplete = 'off'; host.value = remote.host || '';
+    const code = mk('input'); code.placeholder = 'Code'; code.inputMode = 'numeric'; code.maxLength = 4; code.autocomplete = 'off';
+    const msg = mk('p', 'kh-msg');
+    const go = button('', () => {
+      msg.textContent = 'Verbinde …';
+      setTimeout(() => {
+        let r;
+        try { r = JSON.parse(window.Mathelogik.connect(JSON.stringify({ host: host.value, code: code.value }))); } catch (e) { r = { error: 'Verbinden geht in dieser App-Version nicht.' }; }
+        if (r.error) { msg.textContent = r.error; return; }
+        showStudents();
+      }, 30);
+    }); go.textContent = 'Verbinden';
+    row.append(host, code, go);
+    box.append(row, msg);
+    return box;
   }
 
   /* ---------- Lehrkraft: PIN-Tastatur ---------- */
@@ -169,6 +210,55 @@
   }
   draw(onlineState());
   $('teacher').append(box);
+
+  /* ---------- Lehrkraft: So verbinden sich die Schüler ---------- */
+  const lanCard = mk('div', 'card k-lan'); lanCard.id = 'kLan';
+  function drawLan() {
+    let info = { ips: [] };
+    try { info = JSON.parse(window.Mathelogik.lanInfo()); } catch (e) { /* alte App */ }
+    const ips = (info.ips || []).filter(ip => !ip.startsWith('127.'));
+    lanCard.replaceChildren(mk('h2', null, 'Schüler verbinden'));
+    if (!info.port) { lanCard.append(mk('p', 'muted', 'Der WLAN-Teil konnte nicht starten. Starte die App neu.')); return; }
+    const row = mk('div', 'k-lan-row');
+    const a = mk('div', 'k-lan-box'); a.append(mk('small', null, 'Adresse'), mk('b', null, ips.length ? ips.join('  oder  ') + (info.port !== 8765 ? ':' + info.port : '') : 'kein WLAN'));
+    const c = mk('div', 'k-lan-box'); c.append(mk('small', null, 'Code'), mk('b', null, info.code));
+    row.append(a, c);
+    lanCard.append(row, mk('p', 'muted', 'Schüler öffnen die AIKI-App auf ihrem Gerät, tippen „Ich bin Schüler:in“ und geben Adresse und Code ein. Beide Geräte im selben WLAN (oder Schüler im Hotspot von diesem Handy). Diese App muss offen bleiben.'));
+  }
+  drawLan();
+  $('teacher').prepend(lanCard);
+  window.addEventListener('focus', drawLan);
+
+  /* ---------- AIKI-Knöpfe auf dem großen Blatt ---------- */
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function talk() {
+    const stop = $('voiceStop'), start = $('voiceStart'), ok = $('externalConsent');
+    if (stop && !stop.hidden && !stop.disabled) { stop.click(); return; }
+    if (ok && !ok.checked) {
+      if (!confirm('AIKI hört dir zu und sieht dein Rechenblatt. Dafür gehen Stimme und Blatt an OpenAI. Einverstanden?')) return;
+      ok.click(); await wait(900);
+      if (!ok.checked) return;
+    }
+    if (start && !start.disabled) start.click(); else error($('voiceStatus')?.textContent || 'AIKI kann gerade nicht sprechen.');
+  }
+  function addAikiButtons() {
+    const bar = document.querySelector('.k14-bigbar'); if (!bar || bar.querySelector('.k-aiki-talk')) return !!bar;
+    const help = $('k14Help');
+    const t = button('k-aiki-talk', talk); t.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Mit AIKI sprechen</span>';
+    const c = button('k-aiki-check alt', async () => {
+      const ok = $('externalConsent');
+      if (ok && !ok.checked) { if (!confirm('AIKI schaut sich dein Rechenblatt an. Dafür geht das Blatt an OpenAI. Einverstanden?')) return; ok.click(); await wait(900); }
+      $('checkInk')?.click();
+    }); c.textContent = 'Blatt prüfen';
+    help.before(c, t);
+    setInterval(() => {
+      const stop = $('voiceStop'), live = stop && !stop.hidden && !stop.disabled;
+      t.classList.toggle('live', !!live);
+      t.querySelector('span').textContent = live ? 'Gespräch beenden' : 'Mit AIKI sprechen';
+    }, 700);
+    return true;
+  }
+  const aikiTimer = setInterval(() => { if (addAikiButtons()) clearInterval(aikiTimer); }, 500);
 
   /* ---------- Lehreransicht: Zugänge ---------- */
   credential = function (alias, key) {
