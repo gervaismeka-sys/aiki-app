@@ -95,3 +95,38 @@ body #teacher #students>article:nth-child(3n){border-top-color:#86D69A!important
 #kOnline .k-state{border-radius:16px;padding:10px 14px;background:#F6F1E9;margin:8px 0 0}
 #kOnline .k-state.on{background:#DCFCE7}
 #kOnline .k-btns{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ---------- V15: Übersicht wie Entwurf, ruhiger ---------- */
+.k14-start .k14-wrap{gap:18px}
+.k14-hero-main::before{content:"";position:absolute;right:60px;bottom:-70px;width:140px;height:140px;border-radius:50%;background:#4C6EF5}
+.k14-hero-main h1{font-weight:600!important}
+.k14-hello{font-style:italic;font-weight:600;font-size:30px}
+.k14-go-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.k14-go-row span{font-size:17px;opacity:.95}
+.k14-way strong{font-size:19px;font-weight:600}
+.k14-step{padding:8px 12px}
+.k14-step span:last-child{font-size:16px}
+.k14-tiles-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.k14-tiles-head h2{margin:0;font-size:24px;font-weight:600}
+.k14-tiles-head .k14-hand{font-size:22px;color:#C2410C}
+.k14-start .k14-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+body button.k14-tile{box-shadow:0 5px 0 rgba(30,42,74,.08)!important}
+body button.k14-tile[aria-expanded="true"]{border-color:#1E2A4A!important}
+.k14-tile-sym{width:36px;height:36px;border-radius:12px;font-size:18px}
+.k14-more summary{cursor:pointer;color:#5C6680;font-size:17px;min-height:40px;display:flex;align-items:center;gap:6px}
+.k14-more .k14-tiles{margin-top:10px}
+.k14-tipbar{background:#fff;border-radius:24px;padding:10px 12px 10px 20px;display:flex;align-items:center;gap:14px;box-shadow:0 5px 0 #F0E4D2;flex-wrap:wrap}
+.k14-tip-title{font-size:24px;color:#3B5BDB;font-weight:700}
+.k14-tip-text{flex:1 1 240px;font-size:17px}
+body .k14-tip-go{min-height:46px;font-size:17px}
+body button.k14-speak{min-width:46px;min-height:46px;padding:0 12px!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#2B44A8!important}
+body button.k14-speak-card{min-height:40px;font-size:15px;margin:0 0 8px}
+body button.k14-pen{width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;border-radius:50%!important;background:var(--pen)!important;border:3px solid #fff!important;box-shadow:0 0 0 2px #E7DCCB!important}
+body button.k14-pen[aria-pressed="true"]{box-shadow:0 0 0 3px var(--pen)!important;transform:scale(1.08)}
+.k14-biganswer{display:none;align-items:center;gap:8px}
+body.k14-big .k14-biganswer{display:flex}
+body.k14-big .k14-biganswer #answer{min-width:120px;max-width:200px;min-height:46px;font-size:19px!important}
+body.k14-big .k14-biganswer #submit{min-height:46px;font-size:17px;padding:0 18px}
+@media (max-width:900px){.k14-start .k14-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.k14-big .k14-drawer{top:74px}
+.k14-bubble .k14-speak{color:#fff!important}

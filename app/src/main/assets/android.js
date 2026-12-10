@@ -1,5 +1,5 @@
 'use strict';
-/* AIKI V14.1 – Android-Testversion (offline). Läuft nach room.html, v5.js und v14.js.
+/* AIKI V15 – Android-App. Läuft nach room.html, v5.js und v14.js.
    Startseite: Schüler tippen ihren Namen an, die Lehrkraft öffnet mit PIN. */
 (() => {
   const PIN_KEY = 'aiki_lehrer_pin_v14';
@@ -24,6 +24,19 @@
     $('role').value = roleName;
     $('token').value = key;
     await $('enter').onclick();
+  }
+
+  /* ---------- Schnelle Brücke: Anfragen laufen im Hintergrund ---------- */
+  if (window.Mathelogik && window.Mathelogik.requestAsync) {
+    const wait = new Map(); let next = 0;
+    window.__aikiDone = (id, txt) => { const f = wait.get(id); wait.delete(id); if (f) f(txt); };
+    api = async function (action, extra = {}) {
+      const body = JSON.stringify({ action, token, ...extra });
+      const txt = await new Promise(r => { const id = ++next; wait.set(id, r); window.Mathelogik.requestAsync(id, body); });
+      const result = JSON.parse(txt);
+      if (!result.ok) throw Error(result.error || 'Anfrage fehlgeschlagen');
+      return result.data;
+    };
   }
 
   /* ---------- Startseite ---------- */
@@ -107,6 +120,39 @@
     draw();
     panel.replaceChildren(head, sub, dots, pad, msg);
   }
+
+  /* ---------- Online-Modus (OpenAI) ---------- */
+  function onlineState() { try { return JSON.parse(window.Mathelogik.onlineStatus()); } catch (e) { return { online: false }; } }
+  function applyOnline(st) { document.body.classList.toggle('k-online', !!st.online); }
+  applyOnline(onlineState());
+  const box = mk('details', 'card'); box.id = 'kOnline';
+  box.append(mk('summary', null, 'AIKI online: Sprechen und Blattprüfung'));
+  const stateLine = mk('p', 'k-state');
+  const note = mk('p', 'muted', 'Mit deinem OpenAI-Schlüssel kann AIKI mit den Schülern sprechen, das Blatt prüfen und Notizen schreiben. Dafür gehen Blatt und Stimme an OpenAI – nur nach Freigabe durch den Schüler. Kosten: wenige Cent pro Minute Gespräch.');
+  const row = mk('div', 'k-row');
+  const keyIn = mk('input'); keyIn.type = 'password'; keyIn.placeholder = 'API-Schlüssel (sk-…)'; keyIn.autocomplete = 'off'; keyIn.spellcheck = false;
+  const model = mk('input'); model.placeholder = 'Modell für Blattprüfung';
+  const rt = mk('input'); rt.placeholder = 'Modell für Sprechen';
+  const lab = (t, n) => { const l = mk('label', null, t); return [l, n]; };
+  const btns = mk('div', 'k-btns');
+  const save = button('', async () => {
+    const r = JSON.parse(window.Mathelogik.setOnline(JSON.stringify({ key: keyIn.value.trim(), model: model.value.trim(), realtime: rt.value.trim() })));
+    if (r.error) { stateLine.textContent = r.error; stateLine.className = 'k-state'; return; }
+    keyIn.value = ''; draw(r); try { await poll(); } catch (e) { /* egal */ }
+  }); save.textContent = 'Speichern';
+  const off = button('alt', async () => { if (!confirm('Schlüssel von diesem Gerät löschen?')) return; draw(JSON.parse(window.Mathelogik.setOnline(JSON.stringify({ remove: true })))); try { await poll(); } catch (e) { /* egal */ } }); off.textContent = 'Schlüssel löschen';
+  btns.append(save, off);
+  row.append(...lab('OpenAI-API-Schlüssel', keyIn), ...lab('Modell Blattprüfung', model), ...lab('Modell Sprechen', rt), btns);
+  box.append(stateLine, note, row);
+  function draw(st) {
+    applyOnline(st);
+    stateLine.textContent = st.online ? 'Online aktiv · Schlüssel ' + st.hint : 'Aus · App läuft komplett offline';
+    stateLine.className = 'k-state' + (st.online ? ' on' : '');
+    model.value = st.model || ''; rt.value = st.realtime || '';
+    off.hidden = !st.online;
+  }
+  draw(onlineState());
+  $('teacher').append(box);
 
   /* ---------- Lehreransicht: Zugänge ---------- */
   credential = function (alias, key) {
