@@ -153,3 +153,8 @@
     };
   }
 })();
+/* V17: Unterricht wie mit einer Lehrkraft */
+(() => {
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/lesson.css'; document.head.append(l);
+  const x = document.createElement('script'); x.src = '/lesson.js'; x.async = false; document.body.append(x);
+})();

@@ -41,7 +41,7 @@ class RoomV14(RoomV11):
         if action in ('voice_connect', 'voice_context'):
             try:
                 with self.lock:
-                    token = _learner_ctx.set(' | Schülerprofil: ' + self._learner_text(self._student(d)))
+                    token = _learner_ctx.set(self._voice_extra(self._student(d)))
             except Exception:
                 token = None
         try:
@@ -133,8 +133,11 @@ class RoomV14(RoomV11):
         errors = Counter(e.get('error_kind') for e in p.session_history if e.get('kind') == 'ink_error' and e.get('error_kind'))
         helped = [e for e in p.session_history if e.get('kind') == 'explain' and e.get('ok')]
         ways = Counter(e.get('way') for e in helped)
-        notes = [e['text'] for e in p.session_history if e.get('kind') == 'teacher_note'][-6:]
+        notes = [e['text'] for e in p.session_history if e.get('kind') == 'teacher_note' and e.get('text')][-6:]
         return {'stark': strong[:8], 'schwach': weak[:8], 'fehler': [f'{k} ({n}×)' for k, n in errors.most_common(3)], 'hilft': [f'{k} ({n}×)' for k, n in ways.most_common(3) if k], 'notizen': notes}
+
+    def _voice_extra(self, s):
+        return ' | Schülerprofil: ' + self._learner_text(s)
 
     def _learner_text(self, s):
         L = self._learner(s)
