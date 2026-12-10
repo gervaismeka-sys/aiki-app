@@ -1,4 +1,4 @@
-/* AIKI V14.1 – Android: verspielter Start, runde Schrift, bunte Akzente. Ergänzt v14.css. */
+/* AIKI V15 – Android: Startseite, Schriften, Online-Schalter, Querformat. Ergänzt v14.css. */
 @font-face{font-family:"Fredoka";src:url("/fonts/Fredoka.ttf") format("truetype");font-weight:300 700;font-display:swap}
 @font-face{font-family:"Caveat";src:url("/fonts/Caveat.ttf") format("truetype");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Andika";src:url("/fonts/Andika-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
@@ -10,7 +10,10 @@ body header b{display:inline-flex;align-items:center;gap:10px;font-size:22px!imp
 body header b::before{content:"+";display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:14px;background:#3B5BDB;color:#fff;font-size:30px;font-weight:600;box-shadow:0 4px 0 #2B44A8}
 body header .muted{display:block!important;font-size:14px;margin-left:50px;margin-top:-6px}
 #loginTech,#androidIntro,#teacherAccess,#teacherPinBox{display:none!important}
-#demo,#externalConsent,#voiceStart,#voiceStop,#teacherJoin,#readFinal,#aiHint,#cameraSettings8,.v7camera,#cameraTeacher8,#cameraTeacherWrap8{display:none!important}
+#demo,#teacherJoin,#cameraSettings8,.v7camera,#cameraTeacher8,#cameraTeacherWrap8{display:none!important}
+body:not(.k-online) #voiceStart,body:not(.k-online) #voiceStop,body:not(.k-online) #readFinal,body:not(.k-online) #aiHint,body:not(.k-online) #externalConsent,body:not(.k-online) details:has(#externalConsent),body:not(.k-online) #voiceStatus{display:none!important}
+:root{--k-round:"Andika","Fredoka","Poppins",system-ui,sans-serif!important;--k-clear:"Andika","Poppins",system-ui,sans-serif!important}
+body h1,body h2,.k14-hero-main h1,.kh-card b,#kHome h1{font-family:"Fredoka","Andika",sans-serif!important}
 #prompt{overflow-wrap:anywhere}
 
 /* Startseite */
@@ -84,3 +87,11 @@ body #teacher #students>article:nth-child(3n){border-top-color:#86D69A!important
 @media (orientation:landscape) and (min-height:561px){
   #student .v8sheet-scroll{height:calc(100dvh - 230px)!important}
 }
+
+/* Online-Einstellungen (Lehrkraft) */
+#kOnline{margin-top:16px}
+#kOnline summary{font-size:19px;font-weight:600}
+#kOnline .k-row{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+#kOnline .k-state{border-radius:16px;padding:10px 14px;background:#F6F1E9;margin:8px 0 0}
+#kOnline .k-state.on{background:#DCFCE7}
+#kOnline .k-btns{display:flex;gap:10px;flex-wrap:wrap}
