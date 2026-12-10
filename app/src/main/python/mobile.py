@@ -50,7 +50,7 @@ def _call(kind, content, schema, instructions, transport=None):
 
 ai_backend._call = _call
 os.environ.setdefault('AIKI_STUN_URL', 'stun:stun.l.google.com:19302')
-from room_v14 import RoomV14 as RoomV11
+from room_v17 import RoomV17 as RoomV11
 room = None
 
 
@@ -289,7 +289,7 @@ def _http(method, path, body=None, timeout=10, target=None):
 
 def _forward(body):
     try:
-        slow = any(k in body for k in ('"voice_connect"', '"ink_analyze"', '"ink_final"', '"ai_hint"', '"teacher_ai"'))
+        slow = any(k in body for k in ('"voice_connect"', '"ink_analyze"', '"ink_final"', '"ai_hint"', '"teacher_ai"', '"hint_step"', '"explain_ai"'))
         return _http('POST', '/api', body, timeout=95 if slow else 20)
     except ValueError as e:
         return json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False)
