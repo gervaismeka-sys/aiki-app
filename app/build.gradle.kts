@@ -13,8 +13,8 @@ android {
         applicationId = "de.mathelogik.aiki14"
         minSdk = 24
         targetSdk = 34
-        versionCode = 19
-        versionName = "18.0"
+        versionCode = 20
+        versionName = "18.1"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     compileOptions {
