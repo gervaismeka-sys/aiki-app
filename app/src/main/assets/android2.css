@@ -97,3 +97,8 @@ body.k-online.k14-big .k-aiki-talk,body.k-online.k14-big .k-aiki-check{display:i
 body.k14-big button.k-aiki-talk{background:#6741D9!important;border-color:#6741D9!important;color:#fff!important;box-shadow:0 4px 0 #4B2FA6!important}
 body.k14-big button.k-aiki-talk.live{background:#C2410C!important;border-color:#C2410C!important;box-shadow:0 4px 0 #8A2E08!important}
 body.k-online.k14-big .k14-bigtask{min-width:100px}
+
+/* ---------- V15.4: Hinweis zur AIKI-Stimme sichtbar ---------- */
+.k-voice-toast{display:none}
+body.k14-big .k-voice-toast:not([hidden]){display:block;margin:-2px 0 8px;padding:8px 16px;border-radius:16px;background:#F3F0FF;border:2px solid #D9CCF7;color:#4B2FA6;font-size:15px}
+body.k14-big button.k-aiki-talk:disabled{opacity:.55}
