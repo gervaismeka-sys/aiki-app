@@ -27,7 +27,15 @@ def _session_v18(task, summary=''):
     inp['noise_reduction'] = {'type': 'near_field'}
     config['audio'].setdefault('output', {})['voice'] = _voice_ctx.get() if _voice_ctx.get() in VOICES else 'marin'
     name = VOICES.get(config['audio']['output']['voice'], 'Mattia').split(' ')[0]
-    config['instructions'] += f' Dein Name ist {name}. Wenn du dich vorstellst, sag: „Ich bin {name}.“ Sprich immer Deutsch (Hochdeutsch), in natürlichem Tempo.'
+    config['instructions'] += f' Dein Name ist {name}. Wenn du dich vorstellst, sag: „Ich bin {name}.“'
+    config['instructions'] += (' AUSSPRACHE: Sprich ausschließlich Deutsch, akzentfreies Hochdeutsch wie eine deutsche Muttersprachlerin bzw. ein deutscher Muttersprachler,'
+                               ' ruhig und in natürlichem Tempo. Keine englische Aussprache, auch nicht bei Zahlen, Fachwörtern oder Namen.')
+    config['instructions'] += (' DU SIEHST DAS BLATT: Du bekommst laufend ein aktuelles Bild vom Blatt des Schülers – das ist sein Bildschirm, den du live siehst.'
+                               ' Bitte ihn nie, dir etwas zu schicken, zu zeigen oder vorzulesen. Schau selbst hin und beziehe dich konkret darauf,'
+                               ' z. B. „Ich sehe, du hast hier 3 · 4 = 7 geschrieben – schau nochmal genau hin.“ Zeig mit auf_blatt_schreiben (kreis, unterstreichen, pfeil) auf die Stelle.'
+                               ' Wenn auf dem Blatt noch nichts steht, sag ihm, was er als Erstes hinschreiben soll.'
+                               ' WIE EINE LEHRERIN: Arbeite Schritt für Schritt mit ihm wie neben ihm am Tisch: ein kleiner Schritt, eine Frage (z. B. „Was kommt raus, wenn du das multiplizierst?“),'
+                               ' dann warten und genau auf seine Antwort eingehen – loben, was stimmt, bei Fehlern zurückgehen und nachfragen. Keine langen Erklärungen, kein Vortrag.')
     config['instructions'] += ' Wenn dich nur ein kurzes Geräusch unterbrochen hat und niemand wirklich etwas gesagt hat, mach einfach dort weiter, wo du warst.'
     return config
 

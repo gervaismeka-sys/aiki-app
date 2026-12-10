@@ -115,6 +115,27 @@
       t.classList.toggle('speaking', live());
     }
   }
+  /* Die KI sieht das Blatt: neues Bild schicken, sobald sich etwas ändert (alle 2 Sekunden prüfen). */
+  setInterval(() => {
+    try {
+      if (!isStudent() || typeof aiChannel === 'undefined' || !aiChannel || aiChannel.readyState !== 'open') return;
+      if (typeof voiceContext === 'function') voiceContext();
+    } catch (e) { /* egal */ }
+  }, 2000);
+
+  /* Zurück-Taste vom Handy */
+  window.__aikiBack = () => {
+    const card = document.querySelector('.ls-card-back'); if (card) { card.remove(); return true; }
+    if (isStudent()) { try { if (typeof stopAI === 'function') stopAI(true); } catch (e) { /* egal */ } location.reload(); return true; }
+    if (isTeacher()) {
+      const back = [...document.querySelectorAll('#teacher button')].find(b => /Übersicht/.test(b.textContent) && b.offsetParent);
+      if (back) { back.click(); return true; }
+      if (confirm('App schließen?')) return false;
+      return true;
+    }
+    return false;
+  };
+
   if (typeof renderStudent === 'function') {
     const old = renderStudent;
     renderStudent = function () {
