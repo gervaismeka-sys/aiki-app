@@ -2,14 +2,17 @@ package de.mathelogik.aiki;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -37,6 +40,8 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final int MIC_REQUEST = 7;
+    private static final int FILE_REQUEST = 8;
+    private ValueCallback<Uri[]> fileCallback;
     private WebView web;
     private PyObject mobile;
     private PermissionRequest pendingPermission;
@@ -78,6 +83,22 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                try {
+                    Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                    pick.addCategory(Intent.CATEGORY_OPENABLE);
+                    pick.setType("image/*");
+                    startActivityForResult(Intent.createChooser(pick, "Foto wählen"), FILE_REQUEST);
+                    return true;
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+            }
+
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> {
@@ -146,6 +167,17 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == FILE_REQUEST && fileCallback != null) {
+            Uri[] uris = null;
+            if (result == RESULT_OK && data != null && data.getData() != null) uris = new Uri[]{data.getData()};
+            fileCallback.onReceiveValue(uris);
+            fileCallback = null;
+        }
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);
@@ -153,8 +185,9 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        web.evaluateJavascript("(window.__aikiBack && window.__aikiBack()) ? '1' : '0'", v -> {
+            if (!"\"1\"".equals(v)) finish();
+        });
     }
 
     @Override
