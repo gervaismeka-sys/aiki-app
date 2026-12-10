@@ -146,4 +146,4 @@
   }
 })();
 /* Whiteboard: KI schreibt an die Tafel */
-{ const x = document.createElement('script'); x.src = '/lesson4.js'; x.async = false; document.body.append(x); }
+for (const src of ['/lesson4.js', '/lesson5.js']) { const x = document.createElement('script'); x.src = src; x.async = false; document.body.append(x); }

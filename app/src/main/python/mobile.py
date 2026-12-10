@@ -50,7 +50,7 @@ def _call(kind, content, schema, instructions, transport=None):
 
 ai_backend._call = _call
 os.environ.setdefault('AIKI_STUN_URL', 'stun:stun.l.google.com:19302')
-from room_v18 import RoomV18 as RoomV11
+from room_v19 import RoomV19 as RoomV11
 room = None
 
 
