@@ -4,7 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.speech.tts.TextToSpeech;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -23,7 +23,12 @@ import com.chaquo.python.android.AndroidPlatform;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.util.Locale;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -31,25 +36,17 @@ public class MainActivity extends Activity {
     private static final int MIC_REQUEST = 7;
     private WebView web;
     private PyObject mobile;
-    private TextToSpeech tts;
-    private volatile boolean ttsReady = false;
     private PermissionRequest pendingPermission;
+    private String[] pendingResources;
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
         mobile = Python.getInstance().getModule("mobile");
         mobile.callAttr("initialize", new File(getFilesDir(), "aiki").getAbsolutePath());
-
-        tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                tts.setLanguage(Locale.GERMANY);
-                tts.setSpeechRate(0.95f);
-                ttsReady = true;
-            }
-        });
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -81,16 +78,21 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> {
-                    boolean audio = false;
+                    List<String> res = new ArrayList<>();
+                    List<String> perms = new ArrayList<>();
                     for (String r : request.getResources()) {
-                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) audio = true;
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) { res.add(r); perms.add(Manifest.permission.RECORD_AUDIO); }
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) { res.add(r); perms.add(Manifest.permission.CAMERA); }
                     }
-                    if (!audio) { request.deny(); return; }
-                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                        request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    if (res.isEmpty()) { request.deny(); return; }
+                    List<String> missing = new ArrayList<>();
+                    for (String p : perms) if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
+                    if (missing.isEmpty()) {
+                        request.grant(res.toArray(new String[0]));
                     } else {
                         pendingPermission = request;
-                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_REQUEST);
+                        pendingResources = res.toArray(new String[0]);
+                        requestPermissions(missing.toArray(new String[0]), MIC_REQUEST);
                     }
                 });
             }
@@ -105,11 +107,13 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code == MIC_REQUEST && pendingPermission != null) {
-            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-                pendingPermission.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-            } else {
-                pendingPermission.deny();
+            List<String> ok = new ArrayList<>();
+            for (String r : pendingResources) {
+                String p = PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) ? Manifest.permission.CAMERA : Manifest.permission.RECORD_AUDIO;
+                if (checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) ok.add(r);
             }
+            if (ok.isEmpty()) pendingPermission.deny();
+            else pendingPermission.grant(ok.toArray(new String[0]));
             pendingPermission = null;
         }
     }
@@ -128,7 +132,6 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (tts != null) tts.shutdown();
         pool.shutdown();
         super.onDestroy();
     }
@@ -174,10 +177,32 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void speak(String text) {
-            if (ttsReady && text != null) {
-                tts.speak(text.length() > 3000 ? text.substring(0, 3000) : text, TextToSpeech.QUEUE_FLUSH, null, "aiki");
+        public String lanInfo() {
+            try {
+                JSONObject o = new JSONObject(mobile.callAttr("lan_info").toString());
+                org.json.JSONArray ips = new org.json.JSONArray();
+                for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                    String n = ni.getName() == null ? "" : ni.getName();
+                    if (!ni.isUp() || ni.isLoopback() || n.startsWith("rmnet") || n.startsWith("ccmni") || n.startsWith("v4-") || n.startsWith("dummy") || n.startsWith("tun")) continue;
+                    for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                        if (a instanceof Inet4Address && !a.isLoopbackAddress()) ips.put(a.getHostAddress());
+                    }
+                }
+                o.put("ips", ips);
+                return o.toString();
+            } catch (Exception e) {
+                return "{\"ips\":[]}";
             }
+        }
+
+        @JavascriptInterface
+        public String connect(String json) {
+            return mobile.callAttr("connect", json).toString();
+        }
+
+        @JavascriptInterface
+        public String remoteHello() {
+            return mobile.callAttr("remote_hello").toString();
         }
     }
 }
